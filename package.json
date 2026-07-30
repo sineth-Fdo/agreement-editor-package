@@ -12,6 +12,9 @@
     "dev": "npm run dev -w agreement-editor",
     "test": "npm run test -w agreement-editor",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "verify:pack": "npm run verify:pack -w agreement-editor",
+    "verify:consumer": "npm run verify:consumer -w agreement-editor",
+    "ci": "npm run build && npm run typecheck && npm test && npm run verify:pack",
     "demo": "npm run build && npm run dev -w nextjs-demo",
     "demo:build": "npm run build && npm run build -w nextjs-demo",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist examples/*/node_modules examples/*/.next"

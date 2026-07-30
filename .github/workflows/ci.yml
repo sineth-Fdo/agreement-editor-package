@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push to the same branch makes the in-flight run irrelevant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Gate 1 — the library itself, on every Node version the package claims to
+  # support (`engines.node: >=20.9`).
+  # ---------------------------------------------------------------------------
+  library:
+    name: Library (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20.9', '22', '24']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      # Build first: the demo's typecheck reads dist/index.d.ts, so a stale or
+      # missing dist would make the next step a no-op instead of a check.
+      # `npm run build` ends in verify-dist (the 'use client' banner guard).
+      - name: Build library
+        run: npm run build
+
+      - name: Typecheck (library + demo)
+        run: npm run typecheck
+
+      - name: Test (export-engine contract)
+        run: npm test
+
+      # The published-artifact audit: files, exports map, ESM single-bundle,
+      # peer deps, size budgets. See scripts/verify-package.mjs.
+      - name: Audit the publishable artifact
+        run: npm run verify:pack
+
+      - name: Report artifact size
+        if: always()
+        run: |
+          {
+            echo "### Build output (Node ${{ matrix.node }})"
+            echo ''
+            echo '| File | Size |'
+            echo '| --- | --- |'
+            for f in packages/agreement-editor/dist/*; do
+              [ -f "$f" ] || continue
+              printf '| `%s` | %s |\n' "$(basename "$f")" "$(du -h "$f" | cut -f1)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Hand the *exact* bytes that passed the audit to the consumer jobs, so
+      # they exercise the real artifact rather than rebuilding their own.
+      - name: Upload dist
+        if: matrix.node == '22'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: packages/agreement-editor/dist
+          retention-days: 7
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Gate 2 — a real RSC host consuming the built artifact by package name.
+  # Catches a lost 'use client' boundary, a broken exports map, and Tailwind
+  # failing to scan the library, none of which fail the library build.
+  # ---------------------------------------------------------------------------
+  demo:
+    name: Consumer app (Next 16)
+    needs: library
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: packages/agreement-editor/dist
+
+      # Note: builds the demo only, deliberately skipping `npm run demo:build`
+      # so the library is NOT rebuilt over the downloaded artifact.
+      - name: Build the demo against the built artifact
+        run: npm run build -w nextjs-demo
+
+  # ---------------------------------------------------------------------------
+  # Gate 3 — install the tarball outside the workspace. The demo reaches the
+  # library through the workspace symlink, which bypasses `files`, `exports`
+  # and dependency resolution; this is the only job that tests what a stranger
+  # actually downloads.
+  # ---------------------------------------------------------------------------
+  tarball:
+    name: Consumer install (tarball)
+    needs: library
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: packages/agreement-editor/dist
+
+      - name: Pack, install and type-check as an outside consumer
+        run: npm run verify:consumer
+
+  # ---------------------------------------------------------------------------
+  # One required status check to protect the branch with, instead of wiring up
+  # every job (and every future matrix entry) in the branch-protection rule.
+  # ---------------------------------------------------------------------------
+  ci:
+    name: CI
+    if: always()
+    needs: [library, demo, tarball]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any gate failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more CI gates did not pass."
+          exit 1
+      - run: echo "All CI gates passed."
