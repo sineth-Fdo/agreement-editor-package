@@ -1,0 +1,27 @@
+{
+  "name": "agreement-editor-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w agreement-editor",
+    "dev": "npm run dev -w agreement-editor",
+    "test": "npm run test -w agreement-editor",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "demo": "npm run build && npm run dev -w nextjs-demo",
+    "demo:build": "npm run build && npm run build -w nextjs-demo",
+    "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist examples/*/node_modules examples/*/.next"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.5.1": true,
+    "esbuild@0.27.7": true,
+    "sharp@0.34.5": true
+  }
+}

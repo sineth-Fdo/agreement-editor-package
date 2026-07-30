@@ -1,0 +1,17 @@
+/**
+ * Self-contained stylesheet for hosts that do NOT use Tailwind.
+ *
+ *   import 'agreement-editor/styles.css'
+ *
+ * It bundles Tailwind's preflight + only the utilities this package's source
+ * actually references (see @source below), so it stays small.
+ *
+ * If your app already uses Tailwind v4, prefer scanning the package instead
+ * of importing this file — see the README ("Styling"):
+ *
+ *   @source "../node_modules/agreement-editor/dist";
+ */
+@import 'tailwindcss';
+
+/* Scan the library source, not the consumer's app. */
+@source "./";

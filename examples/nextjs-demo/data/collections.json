@@ -1,0 +1,280 @@
+[
+  {
+    "path": "collection_1",
+    "label": "Collection 1",
+    "sampleCount": 6,
+    "fields": [
+      {
+        "path": "no",
+        "label": "No.",
+        "samples": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      },
+      {
+        "path": "dueDate",
+        "label": "Due Date",
+        "samples": [
+          "01/09/2026",
+          "01/10/2026",
+          "01/11/2026",
+          "01/12/2026",
+          "01/01/2027",
+          "01/02/2027"
+        ]
+      },
+      {
+        "path": "principal",
+        "label": "Principal",
+        "samples": [
+          "Rs. 17,165.00",
+          "Rs. 17,372.00",
+          "Rs. 17,582.00",
+          "Rs. 17,794.00",
+          "Rs. 18,009.00",
+          "Rs. 18,227.00"
+        ]
+      },
+      {
+        "path": "interest",
+        "label": "Interest",
+        "samples": [
+          "Rs. 18,125.00",
+          "Rs. 17,918.00",
+          "Rs. 17,708.00",
+          "Rs. 17,496.00",
+          "Rs. 17,281.00",
+          "Rs. 17,063.00"
+        ]
+      },
+      {
+        "path": "amount",
+        "label": "Installment",
+        "samples": [
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00"
+        ]
+      },
+      {
+        "path": "balance",
+        "label": "Balance",
+        "samples": [
+          "Rs. 1,482,835.00",
+          "Rs. 1,465,463.00",
+          "Rs. 1,447,881.00",
+          "Rs. 1,430,087.00",
+          "Rs. 1,412,078.00",
+          "Rs. 1,393,851.00"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "collection_2",
+    "label": "Collection 2",
+    "sampleCount": 2,
+    "fields": [
+      {
+        "path": "name",
+        "label": "Name",
+        "samples": [
+          "K. G. Sunil Silva",
+          "M. P. Chandra Kumari"
+        ]
+      },
+      {
+        "path": "nic",
+        "label": "NIC",
+        "samples": [
+          "851234567V",
+          "780456123V"
+        ]
+      },
+      {
+        "path": "address",
+        "label": "Address",
+        "samples": [
+          "No. 45, Kandy Road, Kadawatha",
+          "No. 8/2, Temple Lane, Nugegoda"
+        ]
+      },
+      {
+        "path": "phone",
+        "label": "Phone",
+        "samples": [
+          "+94 71 445 8890",
+          "+94 76 220 1174"
+        ]
+      },
+      {
+        "path": "relationship",
+        "label": "Relationship",
+        "samples": [
+          "Brother",
+          "Business Partner"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "collection_3",
+    "label": "Collection 3",
+    "sampleCount": 3,
+    "fields": [
+      {
+        "path": "type",
+        "label": "Type",
+        "samples": [
+          "Motor Vehicle",
+          "Land & Building",
+          "Fixed Deposit"
+        ]
+      },
+      {
+        "path": "description",
+        "label": "Description",
+        "samples": [
+          "Toyota Axio, 2019, CBA-4432",
+          "Lot 12, Deed No. 4471, Homagama",
+          "FD No. 200145678, Evoke Finance PLC"
+        ]
+      },
+      {
+        "path": "value",
+        "label": "Assessed Value",
+        "samples": [
+          "Rs. 4,850,000.00",
+          "Rs. 12,400,000.00",
+          "Rs. 750,000.00"
+        ]
+      },
+      {
+        "path": "ownership",
+        "label": "Registered Owner",
+        "samples": [
+          "W. A. Nimal Perera",
+          "W. A. Nimal Perera",
+          "K. G. Sunil Silva"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "collection_4",
+    "label": "Collection 4",
+    "sampleCount": 4,
+    "fields": [
+      {
+        "path": "name",
+        "label": "Charge",
+        "samples": [
+          "Documentation Fee",
+          "Service Charge",
+          "Credit Report Fee",
+          "Stamp Duty"
+        ]
+      },
+      {
+        "path": "basis",
+        "label": "Basis",
+        "samples": [
+          "Fixed",
+          "1.5% of facility",
+          "Fixed",
+          "Statutory"
+        ]
+      },
+      {
+        "path": "amount",
+        "label": "Amount",
+        "samples": [
+          "Rs. 7,500.00",
+          "Rs. 22,500.00",
+          "Rs. 1,200.00",
+          "Rs. 3,750.00"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "collection_5",
+    "label": "Collection 5",
+    "sampleCount": 5,
+    "fields": [
+      {
+        "path": "title",
+        "label": "Clause Title",
+        "samples": [
+          "Repayment",
+          "Default Interest",
+          "Prepayment",
+          "Insurance",
+          "Governing Law"
+        ]
+      },
+      {
+        "path": "body",
+        "label": "Clause Text",
+        "samples": [
+          "The Borrower shall repay the facility in equal monthly installments commencing on the first repayment date and continuing until the facility is settled in full.",
+          "Any installment not paid on its due date shall carry default interest at 4% per annum above the contractual rate, calculated daily until settlement.",
+          "The Borrower may prepay the whole or any part of the facility subject to a prepayment charge of 2% of the amount prepaid.",
+          "The Borrower shall maintain a comprehensive insurance policy over the secured assets with the Company noted as the loss payee throughout the facility period.",
+          "This Agreement shall be governed by and construed in accordance with the laws of the Democratic Socialist Republic of Sri Lanka."
+        ]
+      }
+    ]
+  },
+  {
+    "path": "collection_6",
+    "label": "Collection 6",
+    "sampleCount": 3,
+    "fields": [
+      {
+        "path": "name",
+        "label": "Name",
+        "samples": [
+          "W. A. Nimal Perera",
+          "K. G. Sunil Silva",
+          "J. Fernando"
+        ]
+      },
+      {
+        "path": "role",
+        "label": "Capacity",
+        "samples": [
+          "Borrower",
+          "Guarantor",
+          "For and on behalf of the Company"
+        ]
+      },
+      {
+        "path": "nic",
+        "label": "NIC",
+        "samples": [
+          "901234567V",
+          "851234567V",
+          "923456781V"
+        ]
+      },
+      {
+        "path": "date",
+        "label": "Date",
+        "samples": [
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026"
+        ]
+      }
+    ]
+  }
+]

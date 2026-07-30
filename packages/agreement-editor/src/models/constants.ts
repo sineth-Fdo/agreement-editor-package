@@ -1,0 +1,69 @@
+/**
+ * Editor-wide constants. A4 dimensions are expressed in CSS px at 96 DPI so
+ * the on-screen page is exactly what prints.
+ */
+import { PageMargins } from '../types/template.types'
+
+export const PAGE_SIZES = {
+  A4: { width: 794, height: 1123 }
+} as const
+
+export const DEFAULT_MARGINS: PageMargins = {
+  top: 72,
+  right: 72,
+  bottom: 72,
+  left: 72
+}
+
+/** Distance of the header/footer band from the physical page edge (like Word). */
+export const HEADER_EDGE_OFFSET = 20
+export const FOOTER_EDGE_OFFSET = 20
+export const DEFAULT_HEADER_HEIGHT = 44
+export const DEFAULT_FOOTER_HEIGHT = 36
+
+export const MIN_ZOOM = 0.25
+export const MAX_ZOOM = 3
+export const ZOOM_STEP = 0.1
+export const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2]
+
+export const HISTORY_LIMIT = 100
+
+/** MIME type used for palette drag-and-drop payloads. */
+export const DRAG_MIME = 'application/x-agreement-element'
+
+export const FONT_FAMILIES = [
+  'Arial',
+  'Helvetica',
+  'Times New Roman',
+  'Georgia',
+  'Garamond',
+  'Courier New',
+  'Verdana',
+  'Tahoma',
+  'Trebuchet MS'
+]
+
+export const FONT_SIZES = [
+  8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72
+]
+
+export const COLOR_PRESETS = [
+  '#000000',
+  '#374151',
+  '#6b7280',
+  '#9ca3af',
+  '#ffffff',
+  '#b91c1c',
+  '#c2410c',
+  '#a16207',
+  '#15803d',
+  '#0e7490',
+  '#1d4ed8',
+  '#6d28d9',
+  '#be185d',
+  '#fef08a',
+  '#bbf7d0',
+  '#bfdbfe'
+]
+
+export const LOCAL_STORAGE_KEY = 'agreement-editor:draft'

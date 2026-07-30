@@ -1,0 +1,23 @@
+/**
+ * Tailwind for the DEMO's own chrome (nav, cards, status bar).
+ *
+ * The editor's own styles come from the package's prebuilt stylesheet,
+ * imported in app/layout.tsx — that is the zero-config path, and the one
+ * an app without Tailwind would use.
+ *
+ * If you would rather have Tailwind compile the library's classes as part of
+ * your app's stylesheet (one CSS file, no duplicate preflight), drop the
+ * `import 'agreement-editor/styles.css'` from the layout and add:
+ *
+ *   @source "../node_modules/agreement-editor/dist";
+ *
+ * CAVEAT, inside this workspace only: Tailwind's scanner does not follow the
+ * npm-workspace SYMLINK at node_modules/agreement-editor, so that
+ * line silently matches nothing here. Point it at the package instead:
+ *
+ *   @source "../../../packages/agreement-editor/dist";
+ *
+ * After a real `npm install` the path is a directory, not a symlink, and the
+ * node_modules form works.
+ */
+@import 'tailwindcss';

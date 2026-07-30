@@ -1,0 +1,70 @@
+'use client'
+
+/**
+ * Public entry point of the Agreement Designer.
+ *
+ * Host applications import ONLY from the package root:
+ *
+ *   import {
+ *     AgreementEditor,
+ *     AgreementEditorHandle,
+ *     AgreementTemplate,
+ *     VariableGroup,
+ *     exportTemplateToHtml
+ *   } from 'agreement-editor'
+ *
+ * Everything below this barrel is internal and free to change — deep imports
+ * are not part of the semver contract (and `exports` in package.json blocks
+ * them).
+ *
+ * The package is one React Server Components CLIENT boundary: the built
+ * dist/index.js carries a `'use client'` banner, so a server component may
+ * import types from here freely but must not CALL these functions.
+ */
+export { default as AgreementEditor } from './components/AgreementEditor'
+export type {
+  AgreementEditorProps,
+  AgreementEditorHandle
+} from './components/AgreementEditor'
+export type { ToolbarFeatures } from './components/Toolbar/Toolbar'
+
+// Template JSON schema
+export * from './types/template.types'
+
+// Variable & collection catalogs — the variable catalog has no built-in
+// default; the host supplies it via the `variables` prop (typically JSON).
+export type { VariableDefinition, VariableGroup } from './models/variables'
+// Collections have no built-in default; the host supplies them via the
+// `collections` prop (typically JSON).
+export type {
+  CollectionDefinition,
+  CollectionField
+} from './models/collections'
+
+// Extensibility registries
+export {
+  registerElementDefinition,
+  getElementDefinitions
+} from './models/elementRegistry'
+export type { ElementDefinition } from './models/elementRegistry'
+export { registerFormatter, getFormatters } from './models/formatters'
+export type { FormatterDefinition } from './models/formatters'
+
+// Backend export bundle (agreement.html + agreement.json manifest)
+export { exportTemplateToHtml } from './utils/htmlExport'
+export type {
+  AgreementManifest,
+  ExportBundle,
+  HtmlExportResult,
+  ManifestElement,
+  ManifestRule,
+  ManifestVariable
+} from './utils/htmlExport'
+
+// Template helpers
+export { createEmptyTemplate } from './utils/templateUtils'
+export { migrateTemplate } from './utils/persistence'
+export {
+  importTemplateJson,
+  importHtmlToTemplate
+} from './utils/importTemplate'
