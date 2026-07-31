@@ -180,6 +180,33 @@ interface ElementBase {
   style: ElementStyle
   visibility: ElementVisibility
   locked?: boolean
+  /**
+   * "Start on a new page": the element must begin at the top of a page.
+   *
+   * Honoured by the reflow pass, so it applies to the canvas, Preview and the
+   * export alike. If anything sits above the element it moves to the next page
+   * (taking whatever was below it along, to keep reading order); if nothing is
+   * above it, it simply snaps to the top of the page it is already on, rather
+   * than leaving a blank page behind.
+   */
+  pageBreakBefore?: boolean
+  /**
+   * Text flow across a page boundary (text / heading / paragraph only).
+   *
+   * When a paragraph no longer fits above the page bottom it is SPLIT: the
+   * head keeps the lines that fit, and the remainder becomes a real element at
+   * the top of the next page carrying `continuedFrom` back to the head, which
+   * carries `continuesTo` forward. Both halves are materialised in the
+   * template, because `.agreement-page` clips overflow on export — anything
+   * not split would be silently truncated in the rendered document.
+   *
+   * The split is lossless and reversible: rejoining is a plain concatenation
+   * of the two run lists, which is how the halves merge back when the text
+   * shrinks. A chain (head → c1 → c2) is possible for very long text.
+   */
+  continuesTo?: string
+  /** @see continuesTo — set on the continuation, pointing at the head. */
+  continuedFrom?: string
   /** Business rules attached to this element (visual rule builder). */
   rules?: ElementRule[]
   /**

@@ -9,5 +9,7 @@ npm-debug.log*
 
 CLAUDE.md
 
+PROJECT_OVERVIEW.md
+
 # npm pack output (the release workflow archives a tarball)
 *.tgz

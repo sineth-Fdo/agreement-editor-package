@@ -20,14 +20,17 @@ import {
   repeatSampleCount,
   resolveRepeatToken
 } from '../../models/collections'
+import { FLOW_ATTR, useTypingFlow } from '../../hooks/useTextFlow'
 import { VariableGroup } from '../../models/variables'
 import { useEditorStore } from '../../store/editorStore'
 import { RenderMode } from '../../types/editor.types'
 import { RepeatConfig, TextElement, TextRun } from '../../types/template.types'
 import { deepClone } from '../../utils/deepClone'
 import { loopVariableGroups } from '../../utils/loopVariables'
+import { handleTokenAwarePaste } from '../../utils/plainTextPaste'
 import { domToRuns, marksToCss, runsToEditableHtml } from '../../utils/richText'
 import { selectChip } from '../../utils/selectionFormat'
+import { placeCaretAt } from '../../utils/textMeasure'
 import { elementStyleToCss } from '../../utils/styleUtils'
 import {
   resolveTextWithSamples,
@@ -141,6 +144,9 @@ function TextElementView({ element, mode }: TextElementViewProps) {
   )
   // Typing "{{" (or Ctrl+/) while editing opens the searchable variable picker.
   const picker = useInlineVariablePicker(editableRef, pickerExtraGroups)
+  // Text that outgrows the page while being typed flows to the next page
+  // immediately, instead of waiting for blur to commit.
+  const typingFlow = useTypingFlow(editableRef, element, isEditing)
 
   useEffect(() => {
     const node = editableRef.current
@@ -153,7 +159,17 @@ function TextElementView({ element, mode }: TextElementViewProps) {
     } catch {
       /* older engines — tag-based output is handled by domToRuns too */
     }
-    // Place the caret at the end, like Word does when entering a field.
+    // Normally the caret goes to the end, like Word does when entering a
+    // field. The exception is a page overflow that just moved the text the
+    // user was typing into THIS element — then the caret follows it here, to
+    // the position the store worked out.
+    const { pendingCaret } = useEditorStore.getState()
+    if (pendingCaret && pendingCaret.elementId === element.id) {
+      useEditorStore.setState({ pendingCaret: null })
+      placeCaretAt(node, pendingCaret.offset)
+      return
+    }
+
     const range = document.createRange()
     range.selectNodeContents(node)
     range.collapse(false)
@@ -224,6 +240,10 @@ function TextElementView({ element, mode }: TextElementViewProps) {
           data-editing-id={element.id}
           className="cursor-text outline-none ring-1 ring-blue-400"
           style={{ ...css, overflow: 'visible' }}
+          // Paste keeps the text and the variables, never the formatting:
+          // without this the source's inline styles reach domToRuns on blur
+          // and become permanent run marks.
+          onPaste={handleTokenAwarePaste}
           onPointerDown={(e) => {
             e.stopPropagation()
             const target = e.target as HTMLElement
@@ -258,7 +278,10 @@ function TextElementView({ element, mode }: TextElementViewProps) {
             picker.close()
             commit()
           }}
-          onInput={picker.handleInput}
+          onInput={() => {
+            picker.handleInput()
+            typingFlow()
+          }}
           onKeyDown={(e) => {
             e.stopPropagation()
             // Ctrl+/ while editing opens the variable picker. It simply types
@@ -339,6 +362,10 @@ function TextElementView({ element, mode }: TextElementViewProps) {
   return (
     <div
       key="display"
+      // The box the text flows in — useTextFlow measures THIS node, not the
+      // positioned wrapper, whose height is the authored one and so can never
+      // show an overflow.
+      {...{ [FLOW_ATTR]: element.id }}
       style={{
         ...css,
         overflow: 'hidden',

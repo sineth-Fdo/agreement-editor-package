@@ -21,10 +21,18 @@ import {
   AgreementElement,
   AgreementTemplate,
   CustomVariable,
-  ElementStyle
+  ElementStyle,
+  TextRun
 } from '../types/template.types'
 import { deepClone } from '../utils/deepClone'
 import { reflowTemplate } from '../utils/pagination'
+import {
+  isTextElement,
+  joinRuns,
+  runsTextLength,
+  splitRunsAt,
+  trimFlowStart
+} from '../utils/textFlow'
 import {
   createEmptyPage,
   createEmptyTemplate,
@@ -45,6 +53,15 @@ interface EditorState {
   selection: EditorSelection | null
   /** Element currently in inline text-edit mode; dragging is suspended for it. */
   editingElementId: string | null
+  /**
+   * Where to put the caret when an element next enters edit mode, instead of
+   * the usual "at the end".
+   *
+   * Set when typing overflows a page: the text under the caret has just moved
+   * to the continuation, so the caret has to follow it there or the user would
+   * be left typing at the bottom of the previous page.
+   */
+  pendingCaret: { elementId: string; offset: number } | null
   /** Page targeted by toolbar "insert" actions — follows the last selection/drop. */
   activePageId: string
   zoom: number
@@ -94,6 +111,41 @@ interface EditorState {
   duplicateElement: (id: string) => void
   moveElementBy: (id: string, dx: number, dy: number) => void
 
+  /**
+   * Move the tail of an overflowing paragraph onto the next page, or pull a
+   * continuation back into its head. Driven by measurement (`useTextFlow`),
+   * never called directly by a user gesture — hence `record: false`: page
+   * fragmentation is a consequence of an edit, not an edit of its own, and it
+   * must not add history entries the user has to undo one by one.
+   */
+  splitTextFlow: (id: string, offset: number, fittedHeight: number) => void
+  /**
+   * Split while the user is typing in the element.
+   *
+   * `runs` come from the live contentEditable, which React deliberately does
+   * not re-render mid-keystroke, so the template has not seen them yet — the
+   * caller passes them in rather than the store reading stale content.
+   * `caretAtEnd` says the user is typing at the end of the text, which is the
+   * case where the characters under the caret are the ones being moved — so
+   * editing follows them to the continuation. A caret in the middle stays put:
+   * the text around it did not move.
+   */
+  splitTextFlowWhileEditing: (
+    id: string,
+    runs: TextRun[],
+    offset: number,
+    fittedHeight: number,
+    caretAtEnd: boolean
+  ) => void
+  rejoinTextFlow: (id: string) => void
+  /**
+   * Size a flowed element to the height its text actually renders at, moving
+   * whatever sits below it on the same page by the difference. A continuation
+   * is created before its height can be measured, so this is what settles the
+   * guess — and what keeps the next page from overlapping or gapping.
+   */
+  fitTextHeight: (id: string, height: number) => void
+
   beginInteraction: () => void
   endInteraction: (options?: { reflow?: boolean }) => void
 
@@ -125,6 +177,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   template: initialTemplate,
   selection: null,
   editingElementId: null,
+  pendingCaret: null,
   activePageId: initialTemplate.pages[0].id,
   zoom: 1,
   previewOpen: false,
@@ -315,6 +368,193 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       }),
       { reflow: true }
     ),
+
+  splitTextFlow: (id, offset, fittedHeight) => {
+    get().mutateTemplate(
+      (draft) => {
+        const pageIndex = draft.pages.findIndex((p) =>
+          p.elements.some((el) => el.id === id)
+        )
+        if (pageIndex === -1) return
+        const head = draft.pages[pageIndex].elements.find((el) => el.id === id)
+        if (!head || !isTextElement(head)) return
+
+        const [keep, moved] = splitRunsAt(head.content.runs, offset)
+        const tail = trimFlowStart(moved)
+        if (runsTextLength(tail) === 0) return
+
+        head.content.runs = keep
+        head.size.height = Math.max(1, fittedHeight)
+
+        // Reuse the existing continuation if there is one, so a re-split after
+        // an edit does not orphan elements or churn ids the host may have
+        // stored against.
+        const existingId = head.continuesTo
+        const existing = existingId
+          ? draft.pages
+              .flatMap((p) => p.elements)
+              .find((el) => el.id === existingId)
+          : undefined
+
+        if (existing && isTextElement(existing)) {
+          existing.content.runs = joinRuns(tail, existing.content.runs)
+          return
+        }
+
+        const continuation = deepClone(head)
+        continuation.id = uuid()
+        continuation.content.runs = tail
+        // y = 0 IS the printable top: page element coordinates are relative to
+        // the body box, which already starts below the margins and the header
+        // band (see PageView). It is not the physical top of the sheet.
+        continuation.position = { x: head.position.x, y: 0 }
+        // A continuation is not "an element that starts a page" — inheriting
+        // the flag would push it forward again on every reflow, forever.
+        continuation.pageBreakBefore = undefined
+        continuation.continuesTo = undefined
+        continuation.continuedFrom = head.id
+        head.continuesTo = continuation.id
+
+        if (pageIndex === draft.pages.length - 1)
+          draft.pages.push(createEmptyPage())
+        const next = draft.pages[pageIndex + 1]
+
+        // The continuation takes the top of the page, so whatever was already
+        // there moves down by its height — otherwise it would be rendered
+        // underneath existing content. Reflow then cascades anything that no
+        // longer fits, which keeps document order intact.
+        const displacement = continuation.size.height
+        next.elements.forEach((el) => {
+          el.position.y += displacement
+        })
+        next.elements.push(continuation)
+      },
+      // record: false — see the interface. reflow settles the geometry of
+      // whatever the new element displaced.
+      { record: false, reflow: true }
+    )
+  },
+
+  splitTextFlowWhileEditing: (id, runs, offset, fittedHeight, caretAtEnd) => {
+    // MAX_SAFE_INTEGER = "the end": placeCaretAt clamps past-the-end offsets to
+    // the last character, which is exactly where continuous typing resumes.
+    const CARET_END = Number.MAX_SAFE_INTEGER
+    let handoff: { elementId: string; offset: number } | null = null
+
+    get().mutateTemplate(
+      (draft) => {
+        const pageIndex = draft.pages.findIndex((p) =>
+          p.elements.some((el) => el.id === id)
+        )
+        if (pageIndex === -1) return
+        const head = draft.pages[pageIndex].elements.find((el) => el.id === id)
+        if (!head || !isTextElement(head)) return
+
+        const [keep, moved] = splitRunsAt(runs, offset)
+        const tail = trimFlowStart(moved)
+        if (runsTextLength(tail) === 0) return
+
+        head.content.runs = keep
+        head.size.height = Math.max(1, fittedHeight)
+
+        const existing = head.continuesTo
+          ? draft.pages
+              .flatMap((p) => p.elements)
+              .find((el) => el.id === head.continuesTo)
+          : undefined
+
+        if (existing && isTextElement(existing)) {
+          existing.content.runs = joinRuns(tail, existing.content.runs)
+          if (caretAtEnd) {
+            // The moved text was prepended, so "the end" is inside the text
+            // that just arrived, not the end of the whole continuation.
+            handoff = { elementId: existing.id, offset: runsTextLength(tail) }
+          }
+          return
+        }
+
+        const continuation = deepClone(head)
+        continuation.id = uuid()
+        continuation.content.runs = tail
+        continuation.position = { x: head.position.x, y: 0 }
+        continuation.pageBreakBefore = undefined
+        continuation.continuesTo = undefined
+        continuation.continuedFrom = head.id
+        head.continuesTo = continuation.id
+
+        if (pageIndex === draft.pages.length - 1)
+          draft.pages.push(createEmptyPage())
+        const next = draft.pages[pageIndex + 1]
+        const displacement = continuation.size.height
+        next.elements.forEach((el) => {
+          el.position.y += displacement
+        })
+        next.elements.push(continuation)
+
+        if (caretAtEnd) handoff = { elementId: continuation.id, offset: CARET_END }
+      },
+      { record: false, reflow: true }
+    )
+
+    // Typing continues on the next page, exactly where the text went.
+    if (handoff) {
+      set({
+        editingElementId: (handoff as { elementId: string }).elementId,
+        pendingCaret: handoff
+      })
+    }
+  },
+
+  fitTextHeight: (id, height) => {
+    get().mutateTemplate(
+      (draft) => {
+        const page = draft.pages.find((p) =>
+          p.elements.some((el) => el.id === id)
+        )
+        const target = page?.elements.find((el) => el.id === id)
+        if (!page || !target) return
+
+        const next = Math.max(1, Math.round(height))
+        const delta = next - target.size.height
+        if (delta === 0) return
+
+        const bottom = target.position.y + target.size.height
+        target.size.height = next
+        // Strictly below its old bottom edge: elements BESIDE it (a two-column
+        // layout) keep their position, matching how the preview flow reasons.
+        page.elements.forEach((el) => {
+          if (el !== target && el.position.y >= bottom) el.position.y += delta
+        })
+      },
+      { record: false, reflow: true }
+    )
+  },
+
+  rejoinTextFlow: (id) => {
+    get().mutateTemplate(
+      (draft) => {
+        const all = draft.pages.flatMap((p) => p.elements)
+        const head = all.find((el) => el.id === id)
+        if (!head || !head.continuesTo || !isTextElement(head)) return
+        const tail = all.find((el) => el.id === head.continuesTo)
+        if (!tail || !isTextElement(tail)) return
+
+        head.content.runs = joinRuns(head.content.runs, tail.content.runs)
+        // The tail's own continuation (a 3+ page flow) is inherited, so a
+        // chain collapses one link at a time instead of losing its end.
+        head.continuesTo = tail.continuesTo
+        const inherited = tail.continuesTo
+          ? all.find((el) => el.id === tail.continuesTo)
+          : undefined
+        if (inherited) inherited.continuedFrom = head.id
+
+        draft.pages.forEach((page) => {
+          page.elements = page.elements.filter((el) => el.id !== tail.id)
+        })
+      },
+      { record: false, reflow: true }
+    )
+  },
 
   beginInteraction: () =>
     set({ interactionSnapshot: deepClone(get().template) }),

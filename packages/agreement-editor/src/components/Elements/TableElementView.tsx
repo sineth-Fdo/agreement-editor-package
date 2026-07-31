@@ -24,6 +24,7 @@ import {
   VerticalAlign
 } from '../../types/template.types'
 import { deepClone } from '../../utils/deepClone'
+import { handlePlainTextPaste } from '../../utils/plainTextPaste'
 import { plainTextToRuns, runsToPlainText } from '../../utils/richText'
 import {
   buildRenderMatrix,
@@ -108,6 +109,10 @@ function CellEditor({ elementId, cellId, text }: CellEditorProps) {
       aria-label="Edit cell"
       tabIndex={0}
       className="min-h-[16px] w-full cursor-text outline-none"
+      // A cell commits via innerText, so pasted markup would not survive the
+      // commit — but it does render styled mid-edit, and pasted block elements
+      // shift the cell's line breaks. Same handler, same result.
+      onPaste={handlePlainTextPaste}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       onBlur={commit}

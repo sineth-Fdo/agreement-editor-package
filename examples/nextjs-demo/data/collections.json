@@ -2,7 +2,7 @@
   {
     "path": "collection_1",
     "label": "Collection 1",
-    "sampleCount": 6,
+    "sampleCount": 15,
     "fields": [
       {
         "path": "no",
@@ -13,7 +13,16 @@
           "3",
           "4",
           "5",
-          "6"
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15"
         ]
       },
       {
@@ -25,7 +34,16 @@
           "01/11/2026",
           "01/12/2026",
           "01/01/2027",
-          "01/02/2027"
+          "01/02/2027",
+          "01/03/2027",
+          "01/04/2027",
+          "01/05/2027",
+          "01/06/2027",
+          "01/07/2027",
+          "01/08/2027",
+          "01/09/2027",
+          "01/10/2027",
+          "01/11/2027"
         ]
       },
       {
@@ -33,11 +51,20 @@
         "label": "Principal",
         "samples": [
           "Rs. 17,165.00",
-          "Rs. 17,372.00",
-          "Rs. 17,582.00",
-          "Rs. 17,794.00",
-          "Rs. 18,009.00",
-          "Rs. 18,227.00"
+          "Rs. 17,372.41",
+          "Rs. 17,582.33",
+          "Rs. 17,794.78",
+          "Rs. 18,009.80",
+          "Rs. 18,227.42",
+          "Rs. 18,447.67",
+          "Rs. 18,670.58",
+          "Rs. 18,896.18",
+          "Rs. 19,124.51",
+          "Rs. 19,355.60",
+          "Rs. 19,589.48",
+          "Rs. 19,826.18",
+          "Rs. 20,065.75",
+          "Rs. 20,308.21"
         ]
       },
       {
@@ -45,17 +72,35 @@
         "label": "Interest",
         "samples": [
           "Rs. 18,125.00",
-          "Rs. 17,918.00",
-          "Rs. 17,708.00",
-          "Rs. 17,496.00",
-          "Rs. 17,281.00",
-          "Rs. 17,063.00"
+          "Rs. 17,917.59",
+          "Rs. 17,707.67",
+          "Rs. 17,495.22",
+          "Rs. 17,280.20",
+          "Rs. 17,062.58",
+          "Rs. 16,842.33",
+          "Rs. 16,619.42",
+          "Rs. 16,393.82",
+          "Rs. 16,165.49",
+          "Rs. 15,934.40",
+          "Rs. 15,700.52",
+          "Rs. 15,463.82",
+          "Rs. 15,224.25",
+          "Rs. 14,981.79"
         ]
       },
       {
         "path": "amount",
         "label": "Installment",
         "samples": [
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
+          "Rs. 35,290.00",
           "Rs. 35,290.00",
           "Rs. 35,290.00",
           "Rs. 35,290.00",
@@ -69,11 +114,20 @@
         "label": "Balance",
         "samples": [
           "Rs. 1,482,835.00",
-          "Rs. 1,465,463.00",
-          "Rs. 1,447,881.00",
-          "Rs. 1,430,087.00",
-          "Rs. 1,412,078.00",
-          "Rs. 1,393,851.00"
+          "Rs. 1,465,462.59",
+          "Rs. 1,447,880.26",
+          "Rs. 1,430,085.48",
+          "Rs. 1,412,075.68",
+          "Rs. 1,393,848.26",
+          "Rs. 1,375,400.59",
+          "Rs. 1,356,730.01",
+          "Rs. 1,337,833.83",
+          "Rs. 1,318,709.32",
+          "Rs. 1,299,353.72",
+          "Rs. 1,279,764.24",
+          "Rs. 1,259,938.06",
+          "Rs. 1,239,872.31",
+          "Rs. 1,219,564.10"
         ]
       }
     ]
@@ -81,14 +135,27 @@
   {
     "path": "collection_2",
     "label": "Collection 2",
-    "sampleCount": 2,
+    "sampleCount": 15,
     "fields": [
       {
         "path": "name",
         "label": "Name",
         "samples": [
           "K. G. Sunil Silva",
-          "M. P. Chandra Kumari"
+          "M. P. Chandra Kumari",
+          "R. A. Dinesh Bandara",
+          "H. M. Nadeeka Wijesinghe",
+          "T. B. Ajith Kumara",
+          "S. A. Malini Gunasekara",
+          "D. M. Ruwan Jayasuriya",
+          "P. K. Shanika Rathnayake",
+          "L. G. Chaminda Perera",
+          "W. M. Iresha Dilrukshi",
+          "A. R. Mohamed Faiz",
+          "N. V. Kusum Ranasinghe",
+          "B. G. Priyantha Alwis",
+          "G. H. Thilaka Menike",
+          "J. A. Roshan Fernando"
         ]
       },
       {
@@ -96,7 +163,20 @@
         "label": "NIC",
         "samples": [
           "851234567V",
-          "780456123V"
+          "780456123V",
+          "901122334V",
+          "885566778V",
+          "760099112V",
+          "923344556V",
+          "870011223V",
+          "945566001V",
+          "812233445V",
+          "967788990V",
+          "790011556V",
+          "833344778V",
+          "758899223V",
+          "911122667V",
+          "864455990V"
         ]
       },
       {
@@ -104,7 +184,20 @@
         "label": "Address",
         "samples": [
           "No. 45, Kandy Road, Kadawatha",
-          "No. 8/2, Temple Lane, Nugegoda"
+          "No. 8/2, Temple Lane, Nugegoda",
+          "No. 112, Galle Road, Panadura",
+          "No. 27A, Station Road, Gampaha",
+          "No. 6, Hospital Junction, Matara",
+          "No. 301, Negombo Road, Ja-Ela",
+          "No. 74/3, Lake View, Kurunegala",
+          "No. 19, School Lane, Battaramulla",
+          "No. 88, Main Street, Ratnapura",
+          "No. 5/1, Flower Road, Colombo 07",
+          "No. 260, Peradeniya Road, Kandy",
+          "No. 33, Beach Road, Trincomalee",
+          "No. 91, Hill Street, Badulla",
+          "No. 14/6, Church Road, Chilaw",
+          "No. 208, New Town, Anuradhapura"
         ]
       },
       {
@@ -112,7 +205,20 @@
         "label": "Phone",
         "samples": [
           "+94 71 445 8890",
-          "+94 76 220 1174"
+          "+94 76 220 1174",
+          "+94 77 331 9042",
+          "+94 70 118 7765",
+          "+94 75 662 3318",
+          "+94 78 904 5521",
+          "+94 71 227 6604",
+          "+94 76 883 1190",
+          "+94 77 550 2237",
+          "+94 72 316 8845",
+          "+94 75 991 4402",
+          "+94 78 204 7719",
+          "+94 70 667 3350",
+          "+94 71 838 2264",
+          "+94 76 145 9908"
         ]
       },
       {
@@ -120,7 +226,20 @@
         "label": "Relationship",
         "samples": [
           "Brother",
-          "Business Partner"
+          "Business Partner",
+          "Sister",
+          "Father",
+          "Colleague",
+          "Cousin",
+          "Uncle",
+          "Spouse",
+          "Friend",
+          "Brother-in-law",
+          "Neighbour",
+          "Mother",
+          "Business Partner",
+          "Son",
+          "Nephew"
         ]
       }
     ]
@@ -128,7 +247,7 @@
   {
     "path": "collection_3",
     "label": "Collection 3",
-    "sampleCount": 3,
+    "sampleCount": 15,
     "fields": [
       {
         "path": "type",
@@ -136,7 +255,19 @@
         "samples": [
           "Motor Vehicle",
           "Land & Building",
-          "Fixed Deposit"
+          "Fixed Deposit",
+          "Motor Vehicle",
+          "Land Only",
+          "Machinery",
+          "Fixed Deposit",
+          "Land & Building",
+          "Motor Vehicle",
+          "Stock in Trade",
+          "Life Policy",
+          "Land Only",
+          "Machinery",
+          "Motor Vehicle",
+          "Land & Building"
         ]
       },
       {
@@ -145,7 +276,19 @@
         "samples": [
           "Toyota Axio, 2019, CBA-4432",
           "Lot 12, Deed No. 4471, Homagama",
-          "FD No. 200145678, Evoke Finance PLC"
+          "FD No. 200145678, Evoke Finance PLC",
+          "Suzuki Wagon R, 2021, CBB-7781",
+          "Lot 5, Deed No. 8892, Horana",
+          "CNC Lathe, Serial MX-449201",
+          "FD No. 200987654, Evoke Finance PLC",
+          "Lot 3A, Deed No. 1120, Kelaniya",
+          "Nissan Caravan, 2017, PC-2204",
+          "Assorted hardware inventory, Ratnapura branch",
+          "Policy No. LP-778812, Ceylinco Life",
+          "Lot 21, Deed No. 6634, Piliyandala",
+          "Injection Moulding Unit, Serial IM-90233",
+          "Honda Fit, 2020, CBD-1145",
+          "Lot 7, Deed No. 3391, Wattala"
         ]
       },
       {
@@ -154,16 +297,40 @@
         "samples": [
           "Rs. 4,850,000.00",
           "Rs. 12,400,000.00",
-          "Rs. 750,000.00"
+          "Rs. 750,000.00",
+          "Rs. 3,200,000.00",
+          "Rs. 6,750,000.00",
+          "Rs. 2,950,000.00",
+          "Rs. 1,100,000.00",
+          "Rs. 9,800,000.00",
+          "Rs. 2,400,000.00",
+          "Rs. 1,850,000.00",
+          "Rs. 900,000.00",
+          "Rs. 7,300,000.00",
+          "Rs. 4,100,000.00",
+          "Rs. 3,650,000.00",
+          "Rs. 11,200,000.00"
         ]
       },
       {
         "path": "ownership",
         "label": "Registered Owner",
         "samples": [
-          "W. A. Nimal Perera",
-          "W. A. Nimal Perera",
-          "K. G. Sunil Silva"
+          "K. G. Sunil Silva",
+          "M. P. Chandra Kumari",
+          "R. A. Dinesh Bandara",
+          "H. M. Nadeeka Wijesinghe",
+          "T. B. Ajith Kumara",
+          "S. A. Malini Gunasekara",
+          "D. M. Ruwan Jayasuriya",
+          "P. K. Shanika Rathnayake",
+          "L. G. Chaminda Perera",
+          "W. M. Iresha Dilrukshi",
+          "A. R. Mohamed Faiz",
+          "N. V. Kusum Ranasinghe",
+          "B. G. Priyantha Alwis",
+          "G. H. Thilaka Menike",
+          "J. A. Roshan Fernando"
         ]
       }
     ]
@@ -171,7 +338,7 @@
   {
     "path": "collection_4",
     "label": "Collection 4",
-    "sampleCount": 4,
+    "sampleCount": 15,
     "fields": [
       {
         "path": "name",
@@ -180,7 +347,18 @@
           "Documentation Fee",
           "Service Charge",
           "Credit Report Fee",
-          "Stamp Duty"
+          "Stamp Duty",
+          "Valuation Fee",
+          "Legal Fee",
+          "Registration Fee",
+          "Insurance Premium",
+          "Processing Fee",
+          "Late Payment Charge",
+          "Cheque Return Fee",
+          "Statement Request Fee",
+          "Early Settlement Charge",
+          "Notary Attestation",
+          "Courier & Postage"
         ]
       },
       {
@@ -190,7 +368,18 @@
           "Fixed",
           "1.5% of facility",
           "Fixed",
-          "Statutory"
+          "Statutory",
+          "Fixed",
+          "0.5% of facility",
+          "Statutory",
+          "As per policy",
+          "1% of facility",
+          "Per occurrence",
+          "Per occurrence",
+          "Per request",
+          "2% of outstanding",
+          "Fixed",
+          "At cost"
         ]
       },
       {
@@ -200,7 +389,18 @@
           "Rs. 7,500.00",
           "Rs. 22,500.00",
           "Rs. 1,200.00",
-          "Rs. 3,750.00"
+          "Rs. 3,750.00",
+          "Rs. 6,000.00",
+          "Rs. 7,500.00",
+          "Rs. 2,400.00",
+          "Rs. 18,900.00",
+          "Rs. 15,000.00",
+          "Rs. 1,500.00",
+          "Rs. 850.00",
+          "Rs. 500.00",
+          "Rs. 29,600.00",
+          "Rs. 2,000.00",
+          "Rs. 1,150.00"
         ]
       }
     ]
@@ -208,7 +408,7 @@
   {
     "path": "collection_5",
     "label": "Collection 5",
-    "sampleCount": 5,
+    "sampleCount": 15,
     "fields": [
       {
         "path": "title",
@@ -218,7 +418,17 @@
           "Default Interest",
           "Prepayment",
           "Insurance",
-          "Governing Law"
+          "Governing Law",
+          "Security",
+          "Representations",
+          "Events of Default",
+          "Set-Off",
+          "Assignment",
+          "Notices",
+          "Amendments",
+          "Severability",
+          "Costs and Expenses",
+          "Dispute Resolution"
         ]
       },
       {
@@ -229,7 +439,17 @@
           "Any installment not paid on its due date shall carry default interest at 4% per annum above the contractual rate, calculated daily until settlement.",
           "The Borrower may prepay the whole or any part of the facility subject to a prepayment charge of 2% of the amount prepaid.",
           "The Borrower shall maintain a comprehensive insurance policy over the secured assets with the Company noted as the loss payee throughout the facility period.",
-          "This Agreement shall be governed by and construed in accordance with the laws of the Democratic Socialist Republic of Sri Lanka."
+          "This Agreement shall be governed by and construed in accordance with the laws of the Democratic Socialist Republic of Sri Lanka.",
+          "The Borrower shall execute and maintain all security documents required by the Company and shall not create any further encumbrance over the secured assets without prior written consent.",
+          "The Borrower represents that all information furnished in connection with this facility is true and complete, and undertakes to notify the Company of any material change without delay.",
+          "The Company may declare the entire outstanding immediately due and payable upon any failure to pay, breach of covenant, insolvency, or material adverse change in the Borrower position.",
+          "The Company may at any time set off any credit balance held in any account of the Borrower against any sum due under this Agreement, without prior notice.",
+          "The Borrower shall not assign or transfer any right or obligation under this Agreement. The Company may assign its rights to any third party at its discretion.",
+          "Every notice under this Agreement shall be in writing and delivered by hand, registered post, or electronic mail to the address last notified by the receiving party.",
+          "No amendment to this Agreement shall be effective unless made in writing and signed by an authorised representative of each party.",
+          "If any provision of this Agreement is held invalid or unenforceable, the remaining provisions shall continue in full force and effect.",
+          "The Borrower shall bear all costs, charges and expenses, including legal fees on a full indemnity basis, incurred by the Company in enforcing this Agreement.",
+          "Any dispute arising out of this Agreement shall first be referred to good faith negotiation, and failing settlement within thirty days, to arbitration in Colombo."
         ]
       }
     ]
@@ -237,15 +457,27 @@
   {
     "path": "collection_6",
     "label": "Collection 6",
-    "sampleCount": 3,
+    "sampleCount": 15,
     "fields": [
       {
         "path": "name",
         "label": "Name",
         "samples": [
-          "W. A. Nimal Perera",
           "K. G. Sunil Silva",
-          "J. Fernando"
+          "M. P. Chandra Kumari",
+          "R. A. Dinesh Bandara",
+          "H. M. Nadeeka Wijesinghe",
+          "T. B. Ajith Kumara",
+          "S. A. Malini Gunasekara",
+          "D. M. Ruwan Jayasuriya",
+          "P. K. Shanika Rathnayake",
+          "L. G. Chaminda Perera",
+          "W. M. Iresha Dilrukshi",
+          "A. R. Mohamed Faiz",
+          "N. V. Kusum Ranasinghe",
+          "B. G. Priyantha Alwis",
+          "G. H. Thilaka Menike",
+          "J. A. Roshan Fernando"
         ]
       },
       {
@@ -254,6 +486,18 @@
         "samples": [
           "Borrower",
           "Guarantor",
+          "For and on behalf of the Company",
+          "Guarantor",
+          "Witness",
+          "Witness",
+          "Co-Borrower",
+          "Guarantor",
+          "Attorney",
+          "Witness",
+          "Guarantor",
+          "Co-Borrower",
+          "Witness",
+          "Guarantor",
           "For and on behalf of the Company"
         ]
       },
@@ -261,15 +505,39 @@
         "path": "nic",
         "label": "NIC",
         "samples": [
-          "901234567V",
           "851234567V",
-          "923456781V"
+          "780456123V",
+          "901122334V",
+          "885566778V",
+          "760099112V",
+          "923344556V",
+          "870011223V",
+          "945566001V",
+          "812233445V",
+          "967788990V",
+          "790011556V",
+          "833344778V",
+          "758899223V",
+          "911122667V",
+          "864455990V"
         ]
       },
       {
         "path": "date",
         "label": "Date",
         "samples": [
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
+          "01/08/2026",
           "01/08/2026",
           "01/08/2026",
           "01/08/2026"

@@ -63,14 +63,28 @@ export default function EditorPage() {
     typeof window === 'undefined' ? undefined : readDraft()
   )
 
+  // Deliberately NOT derived from `initialTemplate`. That is undefined on the
+  // server but holds the draft on the client's first render, so seeding the
+  // status bar from it makes the server's HTML and the client's first paint
+  // disagree — a hydration mismatch on this footer's text. The draft's real
+  // values arrive in the effect below, after hydration.
   const [status, setStatus] = useState<HostStatus>({
-    templateName: initialTemplate?.name ?? 'Untitled Agreement',
-    pageCount: initialTemplate?.pages.length ?? 1,
+    templateName: 'Untitled Agreement',
+    pageCount: 1,
     draftSavedAt: null,
     serverMessage: null,
     selectedType: null,
     previewOpen: false
   })
+
+  useEffect(() => {
+    if (!initialTemplate) return
+    setStatus((s) => ({
+      ...s,
+      templateName: initialTemplate.name,
+      pageCount: initialTemplate.pages.length
+    }))
+  }, [initialTemplate])
 
   useEffect(() => () => clearTimeout(autosaveTimer.current), [])
 

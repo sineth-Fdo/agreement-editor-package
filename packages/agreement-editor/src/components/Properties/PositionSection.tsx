@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { NumberField } from './fields'
+import { NumberField, ToggleField } from './fields'
 import Section from './Section'
 import { useEditorStore } from '../../store/editorStore'
 import { AgreementElement } from '../../types/template.types'
@@ -56,6 +56,20 @@ function PositionSection({ element }: { element: AgreementElement }) {
         onChange={(v) =>
           patch((el) => {
             el.size.height = v
+          })
+        }
+      />
+      {/* reflow: true on the patch is what makes this move the element the
+          moment it is ticked, on the canvas and in Preview alike. */}
+      <ToggleField
+        label="Start on new page"
+        checked={!!element.pageBreakBefore}
+        onChange={(checked) =>
+          patch((el) => {
+            if (checked) el.pageBreakBefore = true
+            // Deleted rather than set to false: the flag is optional in the
+            // schema, and templates should not accumulate dead keys.
+            else delete el.pageBreakBefore
           })
         }
       />
