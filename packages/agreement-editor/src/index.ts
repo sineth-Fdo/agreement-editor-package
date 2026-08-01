@@ -49,6 +49,30 @@ export {
 export type { ElementDefinition } from './models/elementRegistry'
 export { registerFormatter, getFormatters } from './models/formatters'
 export type { FormatterDefinition } from './models/formatters'
+// Signature block layouts.
+//
+// The package ships NONE, exactly as it ships no variables and no collections.
+// Two tiers resolve through the same lookup: what the host registers here, and
+// what the author builds in the editor. The latter live in
+// `AgreementTemplate.signatureTemplates`, so they are persisted by whatever
+// already persists the template — this package still owns no storage.
+// `findSignatureTemplate` returns null when nothing answers to an id.
+export {
+  registerSignatureTemplate,
+  registerSignatureTemplates,
+  getSignatureTemplates,
+  findSignatureTemplate,
+  signatureTemplateSource,
+  normalizeSignatureTemplate,
+  validateSignatureTemplate,
+  signatureTemplateTokens,
+  createSignatureTemplateDraft,
+  templateFields
+} from './models/signatureTemplates'
+export type {
+  SignatureTemplateSource,
+  SignatureTemplateValidation
+} from './models/signatureTemplates'
 
 // Backend export bundle (agreement.html + agreement.json manifest)
 export { exportTemplateToHtml } from './utils/htmlExport'

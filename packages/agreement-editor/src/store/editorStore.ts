@@ -22,6 +22,7 @@ import {
   AgreementTemplate,
   CustomVariable,
   ElementStyle,
+  SignatureTemplateDefinition,
   TextRun
 } from '../types/template.types'
 import { deepClone } from '../utils/deepClone'
@@ -102,6 +103,8 @@ interface EditorState {
   addVariable: (variable: CustomVariable) => void
   updateVariable: (id: string, patch: Partial<CustomVariable>) => void
   removeVariable: (id: string) => void
+  saveSignatureTemplate: (definition: SignatureTemplateDefinition) => void
+  removeSignatureTemplate: (id: string, replacementId?: string) => void
   addElement: (
     region: Region,
     pageId: string | null,
@@ -311,6 +314,58 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     get().mutateTemplate((draft) => {
       if (draft.variables)
         draft.variables = draft.variables.filter((v) => v.id !== id)
+    }),
+
+  /**
+   * Adds or replaces an author-built signature layout, as ONE undo step.
+   *
+   * The id is stable across edits, so every block already using the template
+   * follows the change — that is what makes it reusable. `version` is bumped
+   * so a later migration can tell layouts apart. Editing is safe here because
+   * these templates live in THIS document: no other agreement can see them.
+   */
+  saveSignatureTemplate: (definition) =>
+    get().mutateTemplate((draft) => {
+      if (!draft.signatureTemplates) draft.signatureTemplates = []
+      const list = draft.signatureTemplates
+      const index = list.findIndex((t) => t.id === definition.id)
+      if (index === -1) {
+        list.push({ ...definition, version: definition.version ?? 1 })
+      } else {
+        list[index] = {
+          ...definition,
+          version: (list[index].version ?? 1) + 1
+        }
+      }
+    }),
+
+  /**
+   * Deletes one, clearing every block that used it in the same mutation.
+   *
+   * Removing the definition alone would leave dangling `templateId`s pointing
+   * at a layout the document no longer contains. The default replacement is
+   * NO template, which renders as "choose one" — substituting some other
+   * layout would silently put different wording into a signed agreement.
+   */
+  removeSignatureTemplate: (id, replacementId = '') =>
+    get().mutateTemplate((draft) => {
+      if (draft.signatureTemplates)
+        draft.signatureTemplates = draft.signatureTemplates.filter(
+          (t) => t.id !== id
+        )
+      // Every GROUP of every signature area, since each carries its own
+      // layout — one deleted template can leave several groups dangling.
+      const reassign = (elements: AgreementElement[]) =>
+        elements.forEach((el) => {
+          if (el.type !== 'signature' || !Array.isArray(el.content.groups))
+            return
+          el.content.groups.forEach((group) => {
+            if (group.templateId === id) group.templateId = replacementId
+          })
+        })
+      reassign(draft.header.elements)
+      reassign(draft.footer.elements)
+      draft.pages.forEach((page) => reassign(page.elements))
     }),
 
   addElement: (region, pageId, element) => {

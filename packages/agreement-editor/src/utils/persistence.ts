@@ -7,6 +7,7 @@ import { v4 as uuid } from 'uuid'
 
 import { generateTemplateCode } from './placeholderIds'
 import { LOCAL_STORAGE_KEY } from '../models/constants'
+import { normalizeSignatureTemplate } from '../models/signatureTemplates'
 import {
   AgreementElement,
   AgreementTemplate,
@@ -22,7 +23,8 @@ const SUPPORTED_TYPES = [
   'paragraph',
   'variable',
   'image',
-  'table'
+  'table',
+  'signature'
 ]
 
 /**
@@ -77,6 +79,13 @@ export const migrateTemplate = (
 ): AgreementTemplate => {
   // Pre-code templates get a business code on first load.
   if (!template.code) template.code = generateTemplateCode()
+  // Author-built signature layouts are document data, so they arrive from
+  // whatever the host stored — possibly written by an older or newer editor.
+  // Normalising here means an unknown row kind costs one line, not the canvas.
+  if (template.signatureTemplates)
+    template.signatureTemplates = template.signatureTemplates.map(
+      normalizeSignatureTemplate
+    )
   template.header.elements = keepSupported(template.header.elements)
   template.footer.elements = keepSupported(template.footer.elements)
   template.pages.forEach((page) => {

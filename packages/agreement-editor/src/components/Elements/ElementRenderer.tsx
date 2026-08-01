@@ -6,6 +6,7 @@
 import React from 'react'
 
 import ImageElementView from './ImageElementView'
+import SignatureElementView from './SignatureElementView'
 import TableElementView from './TableElementView'
 import TextElementView from './TextElementView'
 import VariableElementView from './VariableElementView'
@@ -31,6 +32,8 @@ function ElementRenderer({ element, mode }: ElementViewProps) {
       return <ImageElementView element={element} mode={mode} />
     case 'table':
       return <TableElementView element={element} mode={mode} />
+    case 'signature':
+      return <SignatureElementView element={element} mode={mode} />
     default:
       return null
   }

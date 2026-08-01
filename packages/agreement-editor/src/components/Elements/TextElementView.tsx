@@ -32,6 +32,7 @@ import { domToRuns, marksToCss, runsToEditableHtml } from '../../utils/richText'
 import { selectChip } from '../../utils/selectionFormat'
 import { placeCaretAt } from '../../utils/textMeasure'
 import { elementStyleToCss } from '../../utils/styleUtils'
+import { isVariablePickerShortcut } from '../../utils/variableShortcut'
 import {
   resolveTextWithSamples,
   splitIntoChunks
@@ -287,7 +288,7 @@ function TextElementView({ element, mode }: TextElementViewProps) {
             // Ctrl+/ while editing opens the variable picker. It simply types
             // "{{" so the normal trigger/filter flow takes over; the modal
             // then owns search + keyboard navigation.
-            if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+            if (isVariablePickerShortcut(e)) {
               e.preventDefault()
               document.execCommand('insertText', false, '{{')
               picker.handleInput()

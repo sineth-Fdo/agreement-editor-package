@@ -30,9 +30,19 @@ import {
   markerFor,
   tableBorderCss
 } from './tableModel'
+import {
+  normalizeSignatureConfig,
+  signatureBlockWidth
+} from './signatureLayout'
+import { cssText, dividerCss, runCss, textRowCss } from './signatureRows'
 import { getContentSize, getPageDimensions } from './templateUtils'
+import {
+  findSignatureTemplate,
+  SignatureRow,
+  SignatureTemplateDefinition
+} from '../models/signatureTemplates'
 import { splitIntoChunks } from './variableUtils'
-import { findCollection } from '../models/collections'
+import { findCollection, ordinal } from '../models/collections'
 import { FOOTER_EDGE_OFFSET, HEADER_EDGE_OFFSET } from '../models/constants'
 import {
   findCustomVariable,
@@ -49,6 +59,10 @@ import {
   ElementType,
   FormatterId,
   RepeatConfig,
+  SignatureBlockConfig,
+  SignatureElement,
+  SignatureField,
+  SignatureGroupConfig,
   TableElement,
   TextElement
 } from '../types/template.types'
@@ -76,7 +90,7 @@ export interface ManifestVariable {
 }
 
 export interface ManifestElement {
-  kind: 'dynamicImage' | 'repeatText'
+  kind: 'dynamicImage' | 'repeatText' | 'signatureBlock'
   elementId: string
   region: Region
   pageIndex: number
@@ -529,6 +543,176 @@ const tableHtml = (ctx: ExportContext, el: TableElement): string => {
 }
 
 /** Inner HTML for one element (wrapper carries class + position). */
+
+/* ------------------------------------------------------------------ */
+/* Signature block                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * How a template's data references become HTML.
+ *
+ * `field` resolves a bound SLOT; `text` resolves the authored text of a
+ * builder line, tokens and all. The two export modes differ only in these:
+ * a static block gets opaque placeholders, a looping one gets loop-local
+ * `{{path}}` tokens the backend resolves per signatory.
+ */
+interface SignatureResolvers {
+  field: (field: SignatureField) => string
+  text: (raw: string) => string
+}
+
+/**
+ * One signature block as HTML, built from the SAME declarative template rows
+ * the editor renders — so the exported document cannot drift from the canvas.
+ * Author-built templates go through this identical path: the builder produces
+ * data, never markup, and there is no second renderer for it.
+ */
+const signatureBlockHtml = (
+  definition: SignatureTemplateDefinition,
+  resolve: SignatureResolvers,
+  width: string
+): string => {
+  const defaults = definition.defaults ?? {}
+  const align = defaults.align ?? 'left'
+  const rule = `border-bottom:${defaults.ruleWidth ?? 1}px solid currentColor;width:100%;margin-bottom:4px`
+
+  const rowHtml = (row: SignatureRow): string => {
+    switch (row.kind) {
+      case 'spacer':
+        return `<div style="height:${px(row.height)}"></div>`
+      case 'rule':
+        return `<div style="${rule}"></div>`
+      case 'heading':
+        return `<div style="font-weight:600;letter-spacing:0.04em">${textToHtml(row.text)}</div>`
+      case 'caption':
+        return `<div style="opacity:.7;font-size:.85em">${textToHtml(row.text)}</div>`
+      case 'field':
+        return `<div style="word-break:break-word">${resolve.field(row.field)}</div>`
+      case 'inline':
+        return `<div style="display:flex;align-items:baseline;gap:6px;font-size:.85em"><span style="opacity:.7">${textToHtml(row.label)}:</span><span style="flex:1;border-bottom:1px solid currentColor">${resolve.field(row.field)}</span></div>`
+      case 'divider':
+        return `<div style="${cssText(dividerCss(row))}"></div>`
+      case 'text': {
+        const style = cssText({
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
+          ...textRowCss(row.style)
+        })
+        const inner = row.runs
+          .map((run) => {
+            const marks = cssText(runCss(run))
+            const text = resolve.text(run.text)
+            return marks ? `<span style="${marks}">${text}</span>` : text
+          })
+          .join('')
+        return `<div style="${style}">${inner}</div>`
+      }
+      case 'row': {
+        const columns = row.columns
+          .map(
+            (column) =>
+              `<div style="flex:1;min-width:0">${column.map(rowHtml).join('')}</div>`
+          )
+          .join('')
+        return `<div style="display:flex;gap:${px(row.gap ?? 16)};align-items:flex-start;width:100%">${columns}</div>`
+      }
+      default:
+        return ''
+    }
+  }
+
+  const rows = definition.rows.map(rowHtml).join('')
+
+  return `<div class="signature-block" style="width:${width};text-align:${align};min-width:0">${rows}</div>`
+}
+
+/**
+ * A signature grid bound to a collection exports as ONE {{EL_x}} token, the
+ * same contract repeat text uses: the backend knows the real signatory count,
+ * the editor only ever saw samples.
+ */
+const registerSignatureBlock = (
+  ctx: ExportContext,
+  el: SignatureElement,
+  config: SignatureBlockConfig,
+  group: SignatureGroupConfig,
+  definition: SignatureTemplateDefinition
+): string => {
+  const key = `${el.id}:${group.id}`
+  let token = ctx.tokenByElement.get(key)
+  if (token) return token
+  token = ctx.ids.slugId(
+    'EL',
+    group.label || el.name || group.loop.collection || 'SIGNATURES'
+  )
+  ctx.tokenByElement.set(key, token)
+
+  const fields: string[] = []
+  // Loop-local: resolved by the backend per signatory, so the collection field
+  // name is meaningful here and is not an opaque placeholder.
+  const useField = (path: string): string => {
+    if (fields.indexOf(path) === -1) fields.push(path)
+    return `{{${path}}}`
+  }
+  const itemHtml = signatureBlockHtml(
+    definition,
+    {
+      field: (field) => {
+        const path: string | undefined = group.fields[field]
+        return path ? useField(path) : ''
+      },
+      text: (raw) =>
+        splitIntoChunks(raw)
+          .map((chunk) => {
+            if (chunk.kind !== 'token' || !chunk.path)
+              return textToHtml(chunk.value)
+            // The group's own facts are known at export time — they describe
+            // where the block sits, not what data it holds.
+            if (chunk.path === 'label') return textToHtml(group.label)
+            return useField(chunk.path)
+          })
+          .join('')
+    },
+    signatureBlockWidth(config.columns, config.gap)
+  )
+
+  ctx.manifest.elements[token] = {
+    kind: 'signatureBlock',
+    elementId: el.id,
+    region: ctx.region,
+    pageIndex: ctx.pageIndex,
+    styleClass: elementClass(ctx, el),
+    config: {
+      groupId: group.id,
+      label: group.label,
+      templateId: definition.id,
+      collection: group.loop.collection,
+      columns: config.columns,
+      /**
+       * Blocks to render ALWAYS, data or not — the blank lines a printed form
+       * needs. NOTE this is a floor, not the old design-time count: render
+       * `clamp(items, minBlocks, maxBlocks)` blocks and leave the ones past
+       * the data empty.
+       */
+      minBlocks: group.minBlocks,
+      /** 0 = render every item. */
+      maxBlocks: group.maxBlocks,
+      gap: config.gap,
+      itemHtml,
+      /** Item fields referenced, relative to one signatory. */
+      fields,
+      /**
+       * The blocks belong to the ELEMENT's grid, which the surrounding
+       * container already opens — emit them as siblings so the next group
+       * continues in the same row rather than starting its own.
+       */
+      inlineIntoGrid: true
+    }
+  }
+
+  return token
+}
+
 const elementInnerHtml = (ctx: ExportContext, el: AgreementElement): string => {
   // A conditional-text rule REPLACES the element's static content: the
   // backend evaluates the condition and injects thenText/elseText.
@@ -538,6 +722,72 @@ const elementInnerHtml = (ctx: ExportContext, el: AgreementElement): string => {
   }
 
   switch (el.type) {
+    case 'signature': {
+      const config = normalizeSignatureConfig(el.content)
+      const container = `display:flex;flex-wrap:wrap;gap:${px(config.gap)};align-content:flex-start;width:100%;height:100%`
+      const width = signatureBlockWidth(config.columns, config.gap)
+
+      // ONE container for every group, so the grid stays continuous: a group
+      // that leaves a free cell is followed into it by the next one, exactly
+      // as on the canvas.
+      const segments = config.groups
+        .filter((group) => !group.hidden)
+        .map((group) => {
+          const definition = findSignatureTemplate(group.templateId)
+          // No layout chosen, or one that is no longer registered: contribute
+          // nothing. Falling back to some other layout would put wording
+          // nobody picked into a document that gets signed.
+          if (!definition) return ''
+
+          if (group.loop.enabled && group.loop.collection) {
+            // The backend expands this into `clamp(items, min, max)` sibling
+            // blocks; it knows the real signatory count, the editor only ever
+            // saw samples.
+            const token = registerSignatureBlock(
+              ctx,
+              el,
+              config,
+              group,
+              definition
+            )
+            return `{{${token}}}`
+          }
+
+          // Static group: one block per configured slot, every field resolved
+          // to an opaque placeholder so variable paths never appear in the
+          // HTML.
+          return Array.from({ length: Math.max(0, group.minBlocks) })
+            .map((_v, index) =>
+              signatureBlockHtml(
+                definition,
+                {
+                  field: (field) => {
+                    const path: string | undefined = group.fields[field]
+                    return path ? textWithTokens(ctx, el, `{{${path}}}`) : ''
+                  },
+                  // Authored text goes through the same registration, so a
+                  // variable the author typed into a custom template is just
+                  // as opaque in the HTML as a bound slot. The group's own
+                  // facts are known here and resolve to literal text.
+                  text: (raw) =>
+                    textWithTokens(
+                      ctx,
+                      el,
+                      raw
+                        .replace(/\{\{\s*label\s*\}\}/g, group.label)
+                        .replace(/\{\{\s*index\s*\}\}/g, String(index + 1))
+                        .replace(/\{\{\s*ordinal\s*\}\}/g, ordinal(index + 1))
+                    )
+                },
+                width
+              )
+            )
+            .join('')
+        })
+        .join('')
+
+      return `<div style="${container}">${segments}</div>`
+    }
     case 'text':
     case 'heading':
     case 'paragraph': {

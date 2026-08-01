@@ -13,6 +13,7 @@ import PageSettings from './PageSettings'
 import PositionSection from './PositionSection'
 import RepeatSection from './RepeatSection'
 import RulesSection from './RulesSection'
+import SignatureSection from './SignatureSection'
 import TableSection from './TableSection'
 import TextSelectionPanel from './TextSelectionPanel'
 import TypographySection from './TypographySection'
@@ -104,6 +105,9 @@ function PropertiesPanel() {
 
             <ContentSection element={element} />
             {element.type === 'table' && <TableSection element={element} />}
+            {element.type === 'signature' && (
+              <SignatureSection element={element} />
+            )}
             {(element.type === 'text' ||
               element.type === 'heading' ||
               element.type === 'paragraph') && (

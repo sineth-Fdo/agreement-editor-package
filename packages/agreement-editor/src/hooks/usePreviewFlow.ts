@@ -17,14 +17,27 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 import { AgreementElement } from '../types/template.types'
+import { normalizeSignatureConfig } from '../utils/signatureLayout'
 import { lineBottomsOf } from '../utils/textMeasure'
 
 /** Elements whose rendered height can exceed the authored box in Preview. */
-export const canGrowInPreview = (el: AgreementElement): boolean =>
-  (el.type === 'text' || el.type === 'heading' || el.type === 'paragraph') &&
-  !!el.repeat &&
-  el.repeat.enabled &&
-  !!el.repeat.collection
+export const canGrowInPreview = (el: AgreementElement): boolean => {
+  // A signature grid bound to a collection expands exactly like repeat text:
+  // its rendered height comes from the data, not from the authored box.
+  if (el.type === 'signature') {
+    // ANY bound group makes the area data-sized: the others still render, but
+    // the height is no longer the authored box's.
+    return normalizeSignatureConfig(el.content).groups.some(
+      (group) => !group.hidden && group.loop.enabled && !!group.loop.collection
+    )
+  }
+  return (
+    (el.type === 'text' || el.type === 'heading' || el.type === 'paragraph') &&
+    !!el.repeat &&
+    el.repeat.enabled &&
+    !!el.repeat.collection
+  )
+}
 
 /** Sub-pixel noise must not trigger a reflow loop. */
 const GROWTH_EPSILON = 1

@@ -6,6 +6,7 @@
 import { v4 as uuid } from 'uuid'
 
 import { findVariable } from './variables'
+import { defaultSignatureConfig } from '../utils/signatureLayout'
 import {
   AgreementElement,
   ElementStyle,
@@ -116,6 +117,16 @@ export const createElement = (type: ElementType): AgreementElement => {
           headerRow: true,
           borderPreset: 'all'
         }
+      }
+    case 'signature':
+      return {
+        ...common,
+        type,
+        // Two blocks side by side at the default column count, with room for
+        // the tallest built-in template.
+        size: { width: 480, height: 150 },
+        style: { ...baseStyle },
+        content: defaultSignatureConfig()
       }
     default: {
       // Exhaustiveness guard: a new ElementType without a factory branch fails to compile.

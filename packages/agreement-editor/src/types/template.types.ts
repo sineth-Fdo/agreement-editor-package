@@ -413,11 +413,206 @@ export interface TableElement extends ElementBase {
   }
 }
 
+/** The logical inputs every signature template renders, whatever its layout. */
+export type SignatureField = 'name' | 'role' | 'title' | 'date' | 'signature'
+
+/* ------------------------------------------------------------------ */
+/* Signature template definitions                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A signature LAYOUT, as data.
+ *
+ * These live here rather than beside the registry because author-built
+ * templates are persisted inside the document (`signatureTemplates` below),
+ * which makes them part of the schema of record. The registry in
+ * `models/signatureTemplates.ts` re-exports them, so nothing has to know that.
+ */
+
+/** Line styles a divider can draw. */
+export type SignatureDividerStyle = 'solid' | 'dashed' | 'dotted' | 'double'
+
+/**
+ * Presentation of one authored line. Kept flat and optional — an unset field
+ * inherits the signature element's own style, so a template never fights the
+ * document's typography.
+ */
+export interface SignatureTextStyle {
+  fontFamily?: string
+  fontSize?: number
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  color?: string
+  align?: TextAlign
+  lineHeight?: number
+  letterSpacing?: number
+  /**
+   * Letter case of the rendered line, variables included.
+   *
+   * Presentation, not data: `{{signer.name}}` still resolves to "John Smith"
+   * and the manifest still carries the real value — the document just prints
+   * it as JOHN SMITH. That is why it is a style and not a formatter baked
+   * into the token.
+   */
+  textTransform?: 'uppercase' | 'lowercase' | 'capitalize'
+  /** Space in px above / below the line. */
+  spaceAbove?: number
+  spaceBelow?: number
+}
+
+/**
+ * An authored line of text. `runs` is the SAME rich-text model text elements
+ * use, so inline `{{variable}}` tokens, per-run marks, the chip editor and the
+ * paste rules all come along for free — and a variable stays atomic because a
+ * token only ever exists as whole `{{path}}` text inside a run.
+ */
+export interface SignatureTextRow {
+  kind: 'text'
+  runs: TextRun[]
+  style?: SignatureTextStyle
+}
+
+/** A horizontal line: the signature rule, a separator, a lead line. */
+export interface SignatureDividerRow {
+  kind: 'divider'
+  line?: SignatureDividerStyle
+  thickness?: number
+  color?: string
+  /** Percentage of the block's width (1-100). */
+  width?: number
+  align?: 'left' | 'center' | 'right'
+  spaceAbove?: number
+  spaceBelow?: number
+}
+
+/**
+ * Side-by-side columns inside one signature block.
+ *
+ * Deliberately ONE level deep: this arranges the inside of a single block, it
+ * is not a page-layout editor. Nested `row`s are dropped by the normaliser.
+ */
+export interface SignatureColumnsRow {
+  kind: 'row'
+  columns: SignatureRow[][]
+  gap?: number
+}
+
+/**
+ * One line of a signature block.
+ *
+ * The first six kinds describe BINDABLE SLOTS (`SignatureBlockConfig.fields`
+ * says where the value comes from); the last three are what the Template
+ * Builder produces, with variables written into the text as `{{path}}`.
+ */
+export type SignatureRow =
+  /** Fixed wording the template itself owns, e.g. "APPROVED BY". */
+  | { kind: 'heading'; text: string }
+  /** The rule that is actually signed on. */
+  | { kind: 'rule' }
+  /** A value on its own line. */
+  | { kind: 'field'; field: SignatureField }
+  /** A caption under the rule, e.g. "Signature". */
+  | { kind: 'caption'; text: string }
+  /** "Date: ______" — a label, then the value or a rule when unbound. */
+  | { kind: 'inline'; label: string; field: SignatureField }
+  | { kind: 'spacer'; height: number }
+  | SignatureTextRow
+  | SignatureDividerRow
+  | SignatureColumnsRow
+
+export interface SignatureTemplateDefinition {
+  id: string
+  name: string
+  description: string
+  rows: SignatureRow[]
+  /**
+   * Bumped on every save of an author-built template. Nothing depends on it
+   * yet; it exists so a future migration can tell an old stored layout from a
+   * new one without a breaking schema change.
+   */
+  version?: number
+  /** Presentation defaults the user's own styles override. */
+  defaults?: {
+    align?: 'left' | 'center' | 'right'
+    /** Multiplier on the element's font size for secondary lines. */
+    captionScale?: number
+    ruleWidth?: number
+  }
+}
+
+/**
+ * Where one signature field's value comes from.
+ *
+ * Interpreted in the loop's scope when the block repeats over a collection (a
+ * collection field path such as "name"), and as a global variable path
+ * otherwise ("company.director"). Empty means the template renders that row's
+ * blank rule/label with no value — which is what a printed form wants.
+ */
+export type SignatureFieldBindings = Partial<Record<SignatureField, string>>
+
+/**
+ * One run of signature blocks: its layout, where its data comes from, and how
+ * many blocks it is allowed to produce.
+ *
+ * A signature area is a SEQUENCE of these sharing ONE grid — "BORROWER 1-2"
+ * then "COBORROWER 1-3" continuing from wherever the borrowers ended, not on a
+ * fresh row. Each group carries its own template and bindings, so a document
+ * needs one signature element for a signing panel, not one per party.
+ */
+export interface SignatureGroupConfig {
+  id: string
+  /**
+   * The party this group signs for, e.g. "BORROWER". Available inside the
+   * template as `{{label}}`, alongside `{{index}}` / `{{ordinal}}`, so a
+   * layout can title itself "BORROWER 1" without a template per party.
+   */
+  label: string
+  /** Selected layout from the signature template registry. */
+  templateId: string
+  /**
+   * Blocks always rendered, data or not — the blank lines a printed form
+   * needs somebody to sign on.
+   */
+  minBlocks: number
+  /** Ceiling on rendered blocks. 0 = no limit, matching RepeatConfig. */
+  maxBlocks: number
+  /** When enabled + bound, blocks past the minimum follow the data. */
+  loop: { enabled: boolean; collection: string }
+  /** Field -> data path. @see SignatureFieldBindings */
+  fields: SignatureFieldBindings
+  /** Dropped from the grid entirely — the other groups close up behind it. */
+  hidden?: boolean
+}
+
+export interface SignatureBlockConfig {
+  /** Blocks per row, shared by every group. >= 1. */
+  columns: number
+  /** Gap between blocks, in px. */
+  gap: number
+  /** Rendered in order into one continuous grid. */
+  groups: SignatureGroupConfig[]
+}
+
+/**
+ * A signature area: one layout (from the template registry) repeated across a
+ * grid, optionally once per collection item.
+ *
+ * The element stores CONFIGURATION only. The visual structure lives in the
+ * template registry and the values come from the variable/collection system,
+ * so a template change never touches the data and vice versa.
+ */
+export interface SignatureElement extends ElementBase {
+  type: 'signature'
+  content: SignatureBlockConfig
+}
+
 export type AgreementElement =
   | TextElement
   | VariableElement
   | ImageElement
   | TableElement
+  | SignatureElement
 
 export type ElementType = AgreementElement['type']
 
@@ -499,6 +694,14 @@ export interface AgreementTemplate {
   pages: TemplatePage[]
   /** Author-defined variables (constant / sequence / computed / accumulator). */
   variables?: CustomVariable[]
+  /**
+   * Signature layouts the author built in this document's Template Builder.
+   *
+   * They travel WITH the template, which is what makes them survive a reload
+   * without this package owning any storage — and what stops editing one from
+   * silently altering a different saved agreement.
+   */
+  signatureTemplates?: SignatureTemplateDefinition[]
   createdAt: string
   updatedAt: string
 }

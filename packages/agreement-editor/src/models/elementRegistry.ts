@@ -13,6 +13,7 @@ import {
   MdInsertPageBreak,
   MdNotes,
   MdRepeat,
+  MdDraw,
   MdShortText,
   MdTableChart,
   MdTitle
@@ -138,6 +139,15 @@ const BUILT_IN: ElementDefinition[] = [
     category: 'Basic',
     keywords: ['grid', 'cells'],
     create: () => createElement('table')
+  },
+  {
+    id: 'signature',
+    label: 'Signature Block',
+    description: 'Signature areas in a grid, optionally one per signatory',
+    icon: MdDraw,
+    category: 'Basic',
+    keywords: ['sign', 'signatory', 'witness', 'approval', 'execution'],
+    create: () => createElement('signature')
   },
   {
     id: 'pageBreak',

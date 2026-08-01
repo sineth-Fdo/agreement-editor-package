@@ -48,6 +48,7 @@ import {
   setCollectionCatalog
 } from '../models/collections'
 import { setCustomVariables } from '../models/customVariables'
+import { setDocumentSignatureTemplates } from '../models/signatureTemplates'
 import { setVariableCatalog, VariableGroup } from '../models/variables'
 import { useEditorStore } from '../store/editorStore'
 import { AgreementElement, AgreementTemplate } from '../types/template.types'
@@ -139,6 +140,17 @@ const AgreementEditor = forwardRef<AgreementEditorHandle, AgreementEditorProps>(
     // registry in sync so pure utils (preview, export) see the latest edits.
     const customVariables = useEditorStore((s) => s.template.variables)
     useMemo(() => setCustomVariables(customVariables), [customVariables])
+
+    // Same contract for signature layouts the author built in this document:
+    // they are template DATA, mirrored into the registry so the canvas, the
+    // Preview and the export engine all resolve the same definitions.
+    const docSignatureTemplates = useEditorStore(
+      (s) => s.template.signatureTemplates
+    )
+    useMemo(
+      () => setDocumentSignatureTemplates(docSignatureTemplates),
+      [docSignatureTemplates]
+    )
 
     // Mount-only by design: switching templates mid-session is done via the
     // ref handle or by re-mounting with a React key.
