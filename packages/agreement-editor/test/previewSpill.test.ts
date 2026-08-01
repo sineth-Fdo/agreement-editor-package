@@ -13,7 +13,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   computePageCuts,
+  extraPagesFor,
   pageBreaksFor,
+  previewPageStarts,
   relocationFor,
   spillContinuations
 } from '../src/hooks/usePreviewFlow'
@@ -246,5 +248,86 @@ describe('pageBreaksFor', () => {
     // End to end: the loop fits, the paragraph under it does not.
     const breaks = pageBreaksFor([], 1120, PAGE)
     expect(relocationFor(1020, breaks)).toEqual({ step: 1, y: 20 })
+  })
+})
+
+describe('preview page sequencing', () => {
+  const spill = (cuts: number[], startStep = 0) => ({
+    elementId: 'loop',
+    top: 0,
+    height: 1000,
+    cuts,
+    startStep
+  })
+
+  it('needs no extra pages when nothing overflows', () => {
+    expect(extraPagesFor({ spills: [], relocations: [] })).toBe(0)
+  })
+
+  it('counts a slice that continues onto the next page', () => {
+    expect(extraPagesFor({ spills: [spill([500])], relocations: [] })).toBe(1)
+  })
+
+  it('counts every page a long spill reaches', () => {
+    expect(
+      extraPagesFor({ spills: [spill([500, 900, 1300])], relocations: [] })
+    ).toBe(3)
+  })
+
+  it('counts pages beyond a spill that itself began later', () => {
+    expect(extraPagesFor({ spills: [spill([500], 2)], relocations: [] })).toBe(3)
+  })
+
+  it('counts a relocated element', () => {
+    expect(
+      extraPagesFor({
+        spills: [],
+        relocations: [{ elementId: 'x', step: 2, y: 0 }]
+      })
+    ).toBe(2)
+  })
+
+  it('takes the furthest reach when both are present', () => {
+    expect(
+      extraPagesFor({
+        spills: [spill([500])],
+        relocations: [{ elementId: 'x', step: 3, y: 0 }]
+      })
+    ).toBe(3)
+  })
+})
+
+describe('previewPageStarts', () => {
+  it('is one preview page per template page when nothing expands', () => {
+    expect(previewPageStarts([0, 0, 0])).toEqual([0, 1, 2])
+  })
+
+  it('starts a template page after everything the pages before it consumed', () => {
+    // THE REPORTED BUG: page 1's loops expand across 4 preview pages, so
+    // page 2 — which holds the element set to start on a new page — must begin
+    // at preview page 4, not preview page 1 on top of the continuations.
+    expect(previewPageStarts([3, 0])).toEqual([0, 4])
+  })
+
+  it('accumulates across several expanding pages', () => {
+    expect(previewPageStarts([2, 1, 0, 3])).toEqual([0, 3, 5, 6])
+  })
+
+  it('handles a single page', () => {
+    expect(previewPageStarts([0])).toEqual([0])
+  })
+
+  it('handles no pages', () => {
+    expect(previewPageStarts([])).toEqual([])
+  })
+
+  it('never places two template pages on the same preview page', () => {
+    const starts = previewPageStarts([4, 0, 2, 0, 1])
+    expect(new Set(starts).size).toBe(starts.length)
+    starts.slice(1).forEach((start, i) => expect(start).toBeGreaterThan(starts[i]))
+  })
+
+  it('treats a negative reach as no expansion', () => {
+    expect(previewPageStarts([-1, 0])).toEqual([0, 1])
   })
 })

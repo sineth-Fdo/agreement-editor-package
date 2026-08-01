@@ -178,6 +178,43 @@ export interface PreviewFlowReport {
 }
 
 /**
+ * Extra preview pages a template page's content needs beyond its own.
+ *
+ * Zero when everything fits; 2 when the content reaches two pages further on.
+ */
+export const extraPagesFor = (report: PreviewFlowReport): number => {
+  let extra = 0
+  report.spills.forEach((spill) => {
+    spill.cuts.forEach((_cut, index) => {
+      extra = Math.max(extra, spill.startStep + index + 1)
+    })
+  })
+  report.relocations.forEach((moved) => {
+    extra = Math.max(extra, moved.step)
+  })
+  return extra
+}
+
+/**
+ * Where each template page's OWN elements render in the preview.
+ *
+ * Template page N is NOT preview page N: a page whose loops expand occupies
+ * several preview pages, and every page after it has to start beyond them.
+ * Without this, page 2's elements are drawn on top of page 1's continuations —
+ * which is exactly where an element set to "start on a new page" ended up,
+ * since the canvas had already moved it to page 2.
+ */
+export const previewPageStarts = (extraPerPage: number[]): number[] => {
+  const starts: number[] = []
+  let cursor = 0
+  extraPerPage.forEach((extra) => {
+    starts.push(cursor)
+    cursor += Math.max(0, extra) + 1
+  })
+  return starts
+}
+
+/**
  * Every position at which this page's content moves to the next one.
  *
  * `contentBreaks` are the line-snapped cuts of whatever is being sliced. They

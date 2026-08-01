@@ -17,12 +17,12 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { MdClose } from 'react-icons/md'
 
 import {
+  extraPagesFor,
   PreviewFlowReport,
   spillContinuations
 } from '../../hooks/usePreviewFlow'
 import { useEditorStore } from '../../store/editorStore'
-import { AgreementElement, TemplatePage } from '../../types/template.types'
-import { getContentSize } from '../../utils/templateUtils'
+import { TemplatePage } from '../../types/template.types'
 import PageView, { PageSpillIn } from '../Canvas/PageView'
 
 type ReportMap = Record<string, PreviewFlowReport>
@@ -59,8 +59,6 @@ function PreviewModal() {
   const template = useEditorStore((s) => s.template)
   const [reports, setReports] = useState<ReportMap>({})
 
-  const contentHeight = getContentSize(template.pageSetup).height
-
   const report = useCallback(
     (pageId: string) => (next: PreviewFlowReport) => {
       setReports((prev) => {
@@ -72,33 +70,48 @@ function PreviewModal() {
   )
 
   /**
-   * Turns each page's overflow into the slices the following pages must draw,
-   * and works out how many pages the deepest overflow needs.
+   * The preview's own page sequence.
+   *
+   * A template page can occupy SEVERAL preview pages once its loops expand, so
+   * template page N does not render at preview page N. Each template page is
+   * placed after everything the pages before it consumed — otherwise page 2's
+   * elements (including anything set to start on a new page) are drawn over
+   * page 1's continuations, which is what a `pageBreakBefore` element landed
+   * in the middle of.
    */
   const plan = useMemo(() => {
     const byPage = new Map<number, PageSpillIn[]>()
     const movedAway = new Map<number, Set<string>>()
-    let lastPage = template.pages.length - 1
+    /** Preview index that renders each template page's OWN elements. */
+    const base = new Map<number, TemplatePage>()
 
     const addTo = (target: number, item: PageSpillIn) => {
       const list = byPage.get(target) || []
       list.push(item)
       byPage.set(target, list)
-      lastPage = Math.max(lastPage, target)
     }
 
-    template.pages.forEach((page, index) => {
+    let cursor = 0
+
+    template.pages.forEach((page) => {
+      const start = cursor
+      base.set(start, page)
+
       const elementsById = new Map(page.elements.map((el) => [el.id, el]))
-      const { spills, relocations } = reports[page.id] || EMPTY
+      const report_ = reports[page.id] || EMPTY
+      const { spills, relocations } = report_
+      // How many EXTRA preview pages this template page's content needs.
+      const extra = extraPagesFor(report_)
 
       // Slices of content that continues past this page. `startStep` anchors
-      // them to wherever the content actually began, which is not the authored
+      // them to wherever the content actually began, which is not the first
       // page when the element was pushed forward before it ran out of room.
       spills.forEach((spill) => {
         const element = elementsById.get(spill.elementId)
         if (!element) return
         spillContinuations(spill).forEach(({ step, top, clipHeight }) => {
-          addTo(index + spill.startStep + step, {
+          const offset = spill.startStep + step
+          addTo(start + offset, {
             element,
             outerTop: 0,
             innerTop: top,
@@ -107,39 +120,47 @@ function PreviewModal() {
         })
       })
 
-      // Whole elements the spill pushed onto a later page — a paragraph under
-      // a loop belongs after its last item, not on top of it and not clipped
-      // off the bottom of this page.
+      // Whole elements the expansion pushed onto a later page — a paragraph
+      // under a loop belongs after its last item, not on top of it and not
+      // clipped off the bottom of the page.
       relocations.forEach((moved) => {
         const element = elementsById.get(moved.elementId)
         if (!element) return
-        addTo(index + moved.step, {
+        addTo(start + moved.step, {
           element,
           outerTop: moved.y,
           innerTop: 0,
           clipHeight: moved.clipHeight
         })
-
-        const hidden = movedAway.get(index) || new Set<string>()
+        const hidden = movedAway.get(start) || new Set<string>()
         hidden.add(element.id)
-        movedAway.set(index, hidden)
+        movedAway.set(start, hidden)
       })
+
+      cursor = start + extra + 1
     })
 
-    return { byPage, movedAway, pageCount: lastPage + 1 }
+    return { byPage, movedAway, base, pageCount: Math.max(cursor, 1) }
   }, [template.pages, reports])
 
-  /** Real pages, plus blank ones invented to hold an overflow that ran off the end. */
-  const pages = useMemo<TemplatePage[]>(() => {
-    const out = [...template.pages]
-    while (out.length < plan.pageCount) {
-      // A plain literal, not createEmptyPage(): that mints a uuid we would
-      // immediately throw away, and random values generated during render are
-      // the classic source of a server/client mismatch.
-      out.push({ id: `preview-overflow-${out.length}`, elements: [] })
-    }
-    return out
-  }, [template.pages, plan.pageCount])
+  /**
+   * One entry per preview page: either a template page rendering its own
+   * elements, or a blank continuation page holding only spilled-in content.
+   */
+  const pages = useMemo(
+    () =>
+      Array.from({ length: plan.pageCount }, (_v, index) => {
+        const page = plan.base.get(index)
+        return {
+          index,
+          // Only a template page measures; a continuation page has no elements
+          // of its own and must not report over the real page's findings.
+          page: page ?? { id: `preview-continued-${index}`, elements: [] },
+          reportFor: page?.id ?? null
+        }
+      }),
+    [plan]
+  )
 
   if (!open) return null
 
@@ -164,7 +185,7 @@ function PreviewModal() {
 
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto flex w-fit flex-col items-center gap-6 py-8">
-          {pages.map((page, index) => (
+          {pages.map(({ index, page, reportFor }) => (
             <PageView
               key={page.id}
               page={page}
@@ -172,7 +193,7 @@ function PreviewModal() {
               mode="preview"
               spillIn={plan.byPage.get(index)}
               movedAway={plan.movedAway.get(index)}
-              onFlow={report(page.id)}
+              onFlow={reportFor ? report(reportFor) : undefined}
             />
           ))}
         </div>
