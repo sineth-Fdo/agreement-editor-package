@@ -1,0 +1,406 @@
+{
+  "company": {
+    "name": "Evoke Finance PLC",
+    "registrationNo": "PB 4821 PQ",
+    "address": "No. 100, Union Place, Colombo 02",
+    "phone": "+94 11 234 5678",
+    "email": "info@evokefinance.lk",
+    "website": "www.evokefinance.lk"
+  },
+  "branch": {
+    "name": "Colombo Main Branch",
+    "code": "CMB-001",
+    "address": "No. 100, Union Place, Colombo 02",
+    "manager": "R. M. Anura Dissanayake",
+    "phone": "+94 11 234 5600"
+  },
+  "agreement": {
+    "number": "AGR-2026-004521",
+    "type": "Term Loan Agreement",
+    "date": "01/08/2026",
+    "place": "Colombo",
+    "stampDuty": "Rs. 3,750.00"
+  },
+  "customer": {
+    "name": "W. A. Nimal Perera",
+    "title": "Mr.",
+    "nic": "901234567V",
+    "dateOfBirth": "14/03/1990",
+    "address": "No. 12, Galle Road, Colombo 03",
+    "phone": "+94 77 123 4567",
+    "email": "nimal.perera@example.com",
+    "occupation": "Senior Software Engineer",
+    "employer": "Lanka Digital Services (Pvt) Ltd",
+    "monthlyIncome": "Rs. 285,000.00",
+    "accountNo": "0012 3456 7890"
+  },
+  "guarantor": {
+    "name": "K. G. Sunil Silva",
+    "title": "Mr.",
+    "nic": "851234567V",
+    "address": "No. 45, Kandy Road, Kadawatha",
+    "phone": "+94 77 456 1122",
+    "email": "sunil.silva@example.com",
+    "relationship": "Brother-in-law",
+    "guaranteedAmount": "Rs. 1,500,000.00"
+  },
+  "loan": {
+    "number": "LN-2026-004521",
+    "product": "Personal Term Loan",
+    "purpose": "Home improvement",
+    "amount": "Rs. 1,500,000.00",
+    "amountInWords": "One Million Five Hundred Thousand Rupees",
+    "term": "12 months",
+    "interestRate": "14.5% per annum",
+    "installment": "Rs. 135,033.82",
+    "installmentCount": "12",
+    "startDate": "01/08/2026",
+    "endDate": "01/08/2027",
+    "firstDueDate": "01/09/2026",
+    "disbursedOn": "04/08/2026",
+    "penaltyRate": "3% per month on overdue amounts"
+  },
+  "system": {
+    "printDate": "02/08/2026",
+    "printedBy": "J. Fernando",
+    "documentVersion": "v1.4"
+  },
+  "borrowers": [
+    {
+      "name": "W. A. Nimal Perera",
+      "title": "Mr.",
+      "nic": "901234567V",
+      "address": "No. 12, Galle Road, Colombo 03",
+      "phone": "+94 77 123 4567",
+      "email": "nimal.perera@example.com",
+      "capacity": "Borrower",
+      "share": "60%"
+    },
+    {
+      "name": "H. M. Kumari Perera",
+      "title": "Mrs.",
+      "nic": "925566334V",
+      "address": "No. 12, Galle Road, Colombo 03",
+      "phone": "+94 71 998 2210",
+      "email": "kumari.perera@example.com",
+      "capacity": "Co-Borrower",
+      "share": "40%"
+    }
+  ],
+  "guarantors": [
+    {
+      "name": "K. G. Sunil Silva",
+      "title": "Mr.",
+      "nic": "851234567V",
+      "address": "No. 45, Kandy Road, Kadawatha",
+      "phone": "+94 77 456 1122",
+      "email": "sunil.silva@example.com",
+      "relationship": "Brother-in-law",
+      "occupation": "Civil Engineer",
+      "monthlyIncome": "Rs. 320,000.00",
+      "guaranteedAmount": "Rs. 1,500,000.00"
+    },
+    {
+      "name": "M. P. Chandra Kumari",
+      "title": "Mrs.",
+      "nic": "780456123V",
+      "address": "No. 8/2, Temple Lane, Nugegoda",
+      "phone": "+94 71 220 8845",
+      "email": "chandra.kumari@example.com",
+      "relationship": "Aunt",
+      "occupation": "School Principal",
+      "monthlyIncome": "Rs. 240,000.00",
+      "guaranteedAmount": "Rs. 750,000.00"
+    },
+    {
+      "name": "R. A. Dinesh Bandara",
+      "title": "Mr.",
+      "nic": "901122334V",
+      "address": "No. 112, Galle Road, Panadura",
+      "phone": "+94 76 331 0092",
+      "email": "dinesh.bandara@example.com",
+      "relationship": "Business partner",
+      "occupation": "Proprietor, Bandara Traders",
+      "monthlyIncome": "Rs. 410,000.00",
+      "guaranteedAmount": "Rs. 1,500,000.00"
+    },
+    {
+      "name": "T. B. Ajith Kumara",
+      "title": "Mr.",
+      "nic": "760099112V",
+      "address": "No. 6, Hospital Junction, Matara",
+      "phone": "+94 77 812 4460",
+      "email": "ajith.kumara@example.com",
+      "relationship": "Colleague",
+      "occupation": "Accountant",
+      "monthlyIncome": "Rs. 275,000.00",
+      "guaranteedAmount": "Rs. 500,000.00"
+    },
+    {
+      "name": "S. R. Malini Perera",
+      "title": "Mrs.",
+      "nic": "880055667V",
+      "address": "No. 22, Lake Road, Negombo",
+      "phone": "+94 71 998 3344",
+      "email": "",
+      "relationship": "Sister",
+      "occupation": "Housewife",
+      "monthlyIncome": "Rs. 0.00",
+      "guaranteedAmount": "Rs. 250,000.00"
+    }
+  ],
+  "collaterals": [
+    {
+      "type": "Immovable property",
+      "description": "Land and two-storey house, Lot 14B, Plan 2231, Talawatugoda",
+      "value": "Rs. 18,500,000.00",
+      "ownership": "W. A. Nimal Perera",
+      "reference": "Deed 4471/2019",
+      "valuedOn": "12/06/2026"
+    },
+    {
+      "type": "Motor vehicle",
+      "description": "Toyota Axio 2019, Reg. CBA-4471, Chassis NRE161-0088231",
+      "value": "Rs. 7,200,000.00",
+      "ownership": "W. A. Nimal Perera",
+      "reference": "CR 0088231",
+      "valuedOn": "20/06/2026"
+    },
+    {
+      "type": "Fixed deposit",
+      "description": "FD 8891-0042 held with Evoke Finance PLC",
+      "value": "Rs. 1,000,000.00",
+      "ownership": "H. M. Kumari Perera",
+      "reference": "FD 8891-0042",
+      "valuedOn": "01/07/2026"
+    }
+  ],
+  "charges": [
+    {
+      "name": "Documentation fee",
+      "basis": "Fixed",
+      "amount": "Rs. 7,500.00",
+      "payableOn": "Disbursement"
+    },
+    {
+      "name": "Processing fee",
+      "basis": "1.0% of facility",
+      "amount": "Rs. 15,000.00",
+      "payableOn": "Disbursement"
+    },
+    {
+      "name": "Credit information report",
+      "basis": "Per applicant",
+      "amount": "Rs. 1,200.00",
+      "payableOn": "Application"
+    },
+    {
+      "name": "Valuation fee",
+      "basis": "Per property",
+      "amount": "Rs. 22,000.00",
+      "payableOn": "Application"
+    },
+    {
+      "name": "Legal fee",
+      "basis": "0.5% of facility",
+      "amount": "Rs. 7,500.00",
+      "payableOn": "Disbursement"
+    },
+    {
+      "name": "Late payment charge",
+      "basis": "3% per month on arrears",
+      "amount": "As incurred",
+      "payableOn": "When overdue"
+    }
+  ],
+  "installments": [
+    {
+      "no": "1",
+      "dueDate": "01/09/2026",
+      "principal": "Rs. 116,908.82",
+      "interest": "Rs. 18,125.00",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 1,383,091.18"
+    },
+    {
+      "no": "2",
+      "dueDate": "01/10/2026",
+      "principal": "Rs. 118,321.47",
+      "interest": "Rs. 16,712.35",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 1,264,769.71"
+    },
+    {
+      "no": "3",
+      "dueDate": "01/11/2026",
+      "principal": "Rs. 119,751.19",
+      "interest": "Rs. 15,282.63",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 1,145,018.52"
+    },
+    {
+      "no": "4",
+      "dueDate": "01/12/2026",
+      "principal": "Rs. 121,198.18",
+      "interest": "Rs. 13,835.64",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 1,023,820.34"
+    },
+    {
+      "no": "5",
+      "dueDate": "01/01/2027",
+      "principal": "Rs. 122,662.66",
+      "interest": "Rs. 12,371.16",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 901,157.68"
+    },
+    {
+      "no": "6",
+      "dueDate": "01/02/2027",
+      "principal": "Rs. 124,144.83",
+      "interest": "Rs. 10,888.99",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 777,012.85"
+    },
+    {
+      "no": "7",
+      "dueDate": "01/03/2027",
+      "principal": "Rs. 125,644.91",
+      "interest": "Rs. 9,388.91",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 651,367.94"
+    },
+    {
+      "no": "8",
+      "dueDate": "01/04/2027",
+      "principal": "Rs. 127,163.12",
+      "interest": "Rs. 7,870.70",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 524,204.82"
+    },
+    {
+      "no": "9",
+      "dueDate": "01/05/2027",
+      "principal": "Rs. 128,699.68",
+      "interest": "Rs. 6,334.14",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 395,505.14"
+    },
+    {
+      "no": "10",
+      "dueDate": "01/06/2027",
+      "principal": "Rs. 130,254.80",
+      "interest": "Rs. 4,779.02",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 265,250.34"
+    },
+    {
+      "no": "11",
+      "dueDate": "01/07/2027",
+      "principal": "Rs. 131,828.71",
+      "interest": "Rs. 3,205.11",
+      "amount": "Rs. 135,033.82",
+      "balance": "Rs. 133,421.63"
+    },
+    {
+      "no": "12",
+      "dueDate": "01/08/2027",
+      "principal": "Rs. 133,421.63",
+      "interest": "Rs. 1,612.18",
+      "amount": "Rs. 135,033.81",
+      "balance": "Rs. 0.00"
+    }
+  ],
+  "clauses": [
+    {
+      "title": "Repayment",
+      "body": "The Borrower shall repay the Facility in 12 equal monthly installments commencing on the First Due Date, by standing order on the account nominated in Schedule 1."
+    },
+    {
+      "title": "Interest",
+      "body": "Interest accrues on the outstanding principal at 14.5% per annum, calculated on a reducing balance and debited monthly in arrears."
+    },
+    {
+      "title": "Default interest",
+      "body": "Any amount not paid when due carries an additional charge of 3% per month, calculated daily from the due date until payment in full."
+    },
+    {
+      "title": "Prepayment",
+      "body": "The Borrower may prepay the whole or any part of the Facility after six installments, subject to a prepayment fee of 2% of the amount prepaid."
+    },
+    {
+      "title": "Security",
+      "body": "The Facility is secured by the mortgages and assignments described in Schedule 2, which shall remain in force until all obligations are discharged."
+    },
+    {
+      "title": "Guarantee",
+      "body": "Each Guarantor guarantees, jointly and severally, the due payment of all sums payable under this Agreement up to the amount stated against that Guarantor."
+    },
+    {
+      "title": "Events of default",
+      "body": "The Lender may declare the whole outstanding balance immediately due on non-payment, insolvency, misrepresentation, or any breach of a material term of this Agreement."
+    },
+    {
+      "title": "Governing law",
+      "body": "This Agreement is governed by the laws of Sri Lanka and the parties submit to the jurisdiction of the District Court of Colombo."
+    }
+  ],
+  "signatories": [
+    {
+      "name": "W. A. Nimal Perera",
+      "role": "Borrower",
+      "nic": "901234567V",
+      "date": "01/08/2026",
+      "place": "Colombo",
+      "designation": "Senior Software Engineer"
+    },
+    {
+      "name": "H. M. Kumari Perera",
+      "role": "Co-Borrower",
+      "nic": "925566334V",
+      "date": "01/08/2026",
+      "place": "Colombo",
+      "designation": "Teacher"
+    },
+    {
+      "name": "K. G. Sunil Silva",
+      "role": "Guarantor",
+      "nic": "851234567V",
+      "date": "01/08/2026",
+      "place": "Colombo",
+      "designation": "Civil Engineer"
+    },
+    {
+      "name": "M. P. Chandra Kumari",
+      "role": "Guarantor",
+      "nic": "780456123V",
+      "date": "01/08/2026",
+      "place": "Colombo",
+      "designation": "School Principal"
+    },
+    {
+      "name": "R. M. Anura Dissanayake",
+      "role": "For and on behalf of the Company",
+      "nic": "751188220V",
+      "date": "01/08/2026",
+      "place": "Colombo",
+      "designation": "Branch Manager"
+    }
+  ],
+  "witnesses": [
+    {
+      "name": "S. A. Malini Gunasekara",
+      "nic": "923344556V",
+      "address": "No. 301, Negombo Road, Ja-Ela",
+      "occupation": "Attorney-at-Law",
+      "date": "01/08/2026"
+    },
+    {
+      "name": "D. M. Ruwan Jayasuriya",
+      "nic": "870011223V",
+      "address": "No. 74/3, Lake View, Kurunegala",
+      "occupation": "Notary Public",
+      "date": "01/08/2026"
+    }
+  ]
+}

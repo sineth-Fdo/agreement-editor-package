@@ -41,6 +41,18 @@ export type {
   CollectionField
 } from './models/collections'
 
+// "What shows where there is no value" — the author's policy, stored in the
+// template (see AgreementTemplate.emptyValues), never in the host's catalog.
+export {
+  DEFAULT_EMPTY_RULE,
+  describeEmptyRule,
+  emptyValueRule,
+  EMPTY_VALUE_MODES
+} from './models/emptyValues'
+// Variables a template actually references — what the empty-value panel lists.
+export { usedVariables } from './utils/usedVariables'
+export type { UsedVariable } from './utils/usedVariables'
+
 // Extensibility registries
 export {
   registerElementDefinition,

@@ -9,7 +9,14 @@
  */
 import { CSSProperties } from 'react'
 
-import { collectionFieldSample, ordinal } from '../models/collections'
+import {
+  collectionFieldSample,
+  findCollection,
+  itemFieldPath,
+  ordinal
+} from '../models/collections'
+import { customVariableSample } from '../models/customVariables'
+import { withEmptyValue } from '../models/emptyValues'
 import { findVariable, sampleValue } from '../models/variables'
 import {
   SignatureDividerRow,
@@ -153,15 +160,30 @@ export const signatureTokenValue = (
   if (path === 'index') return String(index + 1)
   if (path === 'ordinal') return ordinal(index + 1)
 
-  if (looping(group)) {
-    // Past the data this is one of the group's blank minimum blocks. Wrapping
-    // round to an earlier signatory here would print somebody's name on a line
-    // meant for a different person.
-    if (!hasData(ctx)) return ''
-    const sample = collectionFieldSample(group.loop.collection, path, index)
-    if (sample !== undefined) return sample
-  }
+  // The canvas is a DESIGN surface: it shows what the slot is, never what the
+  // data happens to be. Sample values there make business data look stored in
+  // the template, and they change the shape of a block the author is laying
+  // out.
   if (mode === 'edit') return tokenDesignLabel(path)
+
+  if (looping(group)) {
+    // Past the data this is one of the group's blank minimum blocks: EVERY
+    // per-item token stays blank there. Neither an earlier signatory's value
+    // nor an empty-value stand-in belongs on a line somebody is meant to sign
+    // by hand — "Not Applicable" printed above a signature rule is worse than
+    // the blank it replaced.
+    const blank = !hasData(ctx)
+    const field = itemFieldPath(group.loop.collection, path)
+    if (field !== undefined) {
+      if (blank) return ''
+      const sample = collectionFieldSample(group.loop.collection, field, index)
+      if (sample !== undefined) return withEmptyValue(path, sample)
+    }
+    // A sequence written by the author advances with the blocks, exactly as it
+    // does in a repeating paragraph.
+    const custom = customVariableSample(path, index)
+    if (custom !== undefined) return blank ? '' : withEmptyValue(path, custom)
+  }
   return sampleValue(path)
 }
 
@@ -195,15 +217,60 @@ export const signatureFieldValue = (
 ): string => {
   const path = ctx.group.fields[field]
   if (!path) return ''
-  if (looping(ctx.group)) {
-    if (!hasData(ctx)) return ''
-    const sample = collectionFieldSample(
-      ctx.group.loop.collection,
-      path,
-      ctx.index
-    )
-    return sample ?? ''
-  }
   if (ctx.mode === 'edit') return findVariable(path)?.label ?? `{{${path}}}`
+  if (looping(ctx.group)) {
+    const blank = !hasData(ctx)
+    const field = itemFieldPath(ctx.group.loop.collection, path)
+    if (field !== undefined) {
+      if (blank) return ''
+      const sample = collectionFieldSample(
+        ctx.group.loop.collection,
+        field,
+        ctx.index
+      )
+      return withEmptyValue(path, sample)
+    }
+    const custom = customVariableSample(path, ctx.index)
+    if (custom !== undefined) return blank ? '' : withEmptyValue(path, custom)
+  }
   return sampleValue(path)
+}
+
+/**
+ * How many blocks a bound group has real data for — what Preview grows to.
+ *
+ * Counted from the FRONT and stopped at the first item with nothing in it, so
+ * a gap in the data can never shift a signatory into somebody else's slot.
+ * `paths` is everything the group actually reads: its field bindings plus the
+ * tokens its template writes. If none of those name a field of the bound
+ * collection there is no value to grow on, so the group stays at its minimum —
+ * which is what makes "bind a variable and the extra blocks appear" true.
+ */
+export const signatureDataItems = (
+  group: SignatureGroupConfig,
+  paths: string[]
+): number => {
+  if (!looping(group)) return 0
+  const collection = findCollection(group.loop.collection)
+  if (!collection) return 0
+
+  // A binding counts when it ADDRESSES the item, however it was written —
+  // the bare field, or qualified with the collection's own name.
+  const bound = paths
+    .map((path) => itemFieldPath(collection.path, path))
+    .filter((path): path is string =>
+      collection.fields.some((field) => field.path === path)
+    )
+  if (bound.length === 0) return 0
+
+  let items = 0
+  while (items < collection.sampleCount) {
+    const filled = bound.some((path) => {
+      const value = collectionFieldSample(collection.path, path, items)
+      return value !== undefined && value.trim() !== ''
+    })
+    if (!filled) break
+    items += 1
+  }
+  return items
 }

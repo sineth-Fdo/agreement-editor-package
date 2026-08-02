@@ -9,9 +9,8 @@
  * catalog — or when it installs an empty one — the catalog is empty and the
  * variable surfaces render a "no variables" message.
  */
-import { findCustomVariable } from './customVariables'
-import { applySampleFormat } from './formatters'
-import { CustomVariable } from '../types/template.types'
+import { customVariableSample } from './customVariables'
+import { withEmptyValue } from './emptyValues'
 
 export interface VariableDefinition {
   path: string
@@ -52,28 +51,24 @@ export const getVariableCatalog = (): VariableGroup[] => activeCatalog
 export const findVariable = (path: string): VariableDefinition | undefined =>
   activeFlat.find((v) => v.path === path)
 
-/** Best-effort preview value for an author-defined variable. */
-const customSample = (v: CustomVariable): string => {
-  const raw =
-    v.kind === 'constant'
-      ? v.value || ''
-      : v.kind === 'sequence'
-        ? (v.values && v.values[0]) || ''
-        : // computed / accumulator are backend-evaluated — show the label.
-          v.label || v.name
-  return v.format
-    ? applySampleFormat(raw, v.format.type, v.format.options)
-    : raw
-}
-
 /**
  * Sample value for preview: the host catalog first, then author-defined
- * variables; unknown paths stay visible as raw tokens.
+ * variables, then the document's empty-value rule for this path.
+ *
+ * `itemIndex` is the loop iteration being rendered, so a custom SEQUENCE
+ * variable advances with the loop instead of repeating its first value.
+ *
+ * A catalogued variable with a BLANK sample is missing data, not a value, and
+ * goes through the same rule — that is what makes "show Not Applicable where
+ * there is nothing" true everywhere rather than only for paths the host forgot
+ * to publish.
  */
-export const sampleValue = (path: string): string => {
+export const sampleValue = (path: string, itemIndex?: number): string => {
   const def = findVariable(path)
-  if (def) return def.sample
-  const custom = findCustomVariable(path)
-  if (custom) return customSample(custom)
-  return `{{${path}}}`
+  const custom = def ? undefined : customVariableSample(path, itemIndex)
+  const known = !!def || custom !== undefined
+  // With no policy configured the surface keeps its historic answer: a
+  // catalogued variable that is simply blank renders blank, while a path
+  // nothing answers to stays visible as its own token.
+  return withEmptyValue(path, def ? def.sample : custom, known ? '' : `{{${path}}}`)
 }

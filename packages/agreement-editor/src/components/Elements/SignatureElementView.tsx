@@ -15,18 +15,23 @@
  */
 import React from 'react'
 
-import { findCollection } from '../../models/collections'
 import {
   findSignatureTemplate,
+  signatureTemplateTokens,
   SignatureRow,
   SignatureTemplateDefinition
 } from '../../models/signatureTemplates'
 import { RenderMode } from '../../types/editor.types'
-import { SignatureElement, SignatureField } from '../../types/template.types'
+import {
+  SignatureElement,
+  SignatureField,
+  SignatureGroupConfig
+} from '../../types/template.types'
 import {
   dividerCss,
   runCss,
   SignatureValueContext,
+  signatureDataItems,
   signatureFieldValue,
   signatureTokenValue,
   textRowCss
@@ -56,12 +61,32 @@ const FIELD_LABEL: Record<SignatureField, string> = {
 
 type TemplateDefaults = NonNullable<SignatureTemplateDefinition['defaults']>
 
+/**
+ * Everything a group reads from its collection: the paths its slots are bound
+ * to, plus the tokens its template writes into its own text.
+ */
+export const groupPaths = (group: SignatureGroupConfig): string[] => {
+  const template = findSignatureTemplate(group.templateId)
+  const bound = Object.values(group.fields).filter(
+    (path): path is string => !!path
+  )
+  return template ? bound.concat(signatureTemplateTokens(template)) : bound
+}
+
 function SignatureElementView({ element, mode }: Props) {
   const config = normalizeSignatureConfig(element.content)
+
+  /**
+   * How far each group is allowed to grow.
+   *
+   * The CANVAS never grows: it renders exactly `minBlocks`, because it is a
+   * design surface and the author is laying out a skeleton, not previewing a
+   * data set. Preview grows to however many collection items actually carry a
+   * value for something the group reads — so binding a variable is what makes
+   * the extra blocks appear, and `maxBlocks` caps how far that goes.
+   */
   const plans = signatureGroupPlans(config, (group) =>
-    group.loop.enabled
-      ? (findCollection(group.loop.collection)?.sampleCount ?? 0)
-      : 0
+    mode === 'edit' ? 0 : signatureDataItems(group, groupPaths(group))
   )
   const total = signatureBlockCount(plans)
 

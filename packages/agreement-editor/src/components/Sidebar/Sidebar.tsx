@@ -20,12 +20,15 @@ import { insertDefinition } from '../CommandPalette/CommandPalette'
 
 const CATEGORY_ORDER: ElementCategory[] = ['Basic', 'Layout']
 
-function Sidebar() {
+function Sidebar({ width }: { width?: number }) {
   const [tab, setTab] = useState<'elements' | 'variables'>('elements')
   const definitions = getElementDefinitions()
 
   return (
-    <aside className="flex w-52 flex-none flex-col border-r border-gray-200 bg-white">
+    <aside
+      style={{ width }}
+      className="flex w-52 flex-none flex-col overflow-x-hidden border-r border-gray-200 bg-white"
+    >
       <div className="flex border-b border-gray-200">
         {(['elements', 'variables'] as const).map((t) => (
           <button

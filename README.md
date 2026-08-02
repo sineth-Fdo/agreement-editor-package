@@ -68,8 +68,9 @@ The split is the whole point of the package boundary:
 - **The host owns every side effect.** In the demo that is
   `examples/nextjs-demo/lib/templateApi.ts` (drafts, API calls, downloads),
   `app/api/templates/route.ts` (a stand-in backend), and
-  `data/variables.json` + `data/collections.json` (the catalogs your project
-  supplies through the `variables` / `collections` props).
+  `data/db.json` + `lib/catalog.ts` (a fake runtime database, and the mapping
+  that turns it into the `variables` / `collections` props — scalars become
+  variables, arrays become collections).
 
 See [`packages/agreement-editor/README.md`](packages/agreement-editor/README.md)
 for the component API, the template JSON schema, and the

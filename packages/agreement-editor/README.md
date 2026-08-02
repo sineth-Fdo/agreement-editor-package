@@ -219,8 +219,19 @@ Placeholder kinds (all IDs generated at export by `utils/placeholderIds.ts`):
       "pageIndex": 0,
       "formatter": "currency", // optional (date/currency/…)
       "formatterOptions": { "symbol": "Rs." },
-      "rules": ["R_FREQUENCY_MAP"] // mapping/formatter rules that apply
+      "rules": ["R_FREQUENCY_MAP"], // mapping/formatter rules that apply
+      // What to print when the runtime value is missing or blank. Already
+      // merged (this variable's override, else the document default), so
+      // there is nothing to look up. Absent = no policy configured.
+      "whenEmpty": { "mode": "text", "text": "Not Applicable" }
     }
+  },
+  // The author's empty-value policy, present only when they set one. Scalars
+  // carry their rule inline (above); this is what a repeated element's
+  // loop-local tokens and anything else resolve against.
+  "emptyValues": {
+    "default": { "mode": "token" }, // token | empty | text
+    "byPath": { "customer.nic": { "mode": "text", "text": "Not Applicable" } }
   },
   "elements": {
     "EL_GUARANTOR_CLAUSE": {
@@ -228,20 +239,31 @@ Placeholder kinds (all IDs generated at export by `utils/placeholderIds.ts`):
       "elementId": "…",
       "styleClass": "el-2",
       "config": {
-        "collection": "collection_2",
+        "collection": "guarantors",
         "minCount": 0,
         "maxCount": 0, // 0 = all items
         "itemHtml": "<div class=\"repeat-item\">{{name}} (holder of NIC {{nic}}) of {{address}} (the “{{ordinal}} GUARANTOR”) of the {{partLabel}}, guaranteeing {{B9313AA001}}</div>",
         "separator": "\n\n", // raw authored text
         "separatorHtml": "<br/><br/>",
-        "fields": ["name", "nic", "address"], // item fields the template uses
-        "sequences": {
-          "partLabel": ["THIRD PART", "FOURTH PART", "FIFTH PART"]
-        },
+        // Item fields the template uses, ALWAYS relative to one item: an
+        // author who picked "Guarantor Name" ({{guarantor.name}}) from the
+        // catalog inside a loop over `guarantors` meant this guarantor, and
+        // the token is exported as {{name}}.
+        "fields": ["name", "nic", "address"],
+        // Author-defined LOOP variables in itemHtml — defined under
+        // `customVariables`; a Sequence takes values[i] at iteration i.
+        "loopVariables": ["partLabel"],
+        // Legacy element-local sequences (pre-Variables-panel documents).
+        "sequences": {},
         "builtIns": ["index", "ordinal"], // {{index}} = 1,2,3…, {{ordinal}} = 1st,2nd…
         // Placeholder ids in itemHtml that are NOT loop-local: ordinary
         // `variables` entries, identical on every iteration.
-        "variables": ["B9313AA001"]
+        "variables": ["B9313AA001"],
+        // Empty-value rules for the loop-local tokens, keyed as they appear
+        // in itemHtml. Absent/empty = the author configured no policy.
+        "whenEmpty": {
+          "nic": { "mode": "text", "text": "Not Applicable" }
+        }
       }
     },
     "IMG_1": {
@@ -293,12 +315,19 @@ Backend algorithm:
    `formatter`/`rules`, replace in place. `elements[t]` of kind `repeatText`
    → repeat `itemHtml` once per collection item (capped by `maxCount`),
    joined by `separatorHtml`; inside `itemHtml`, resolve `{{token}}` against
-   the ITEM first, then `sequences[token][i]`, then the built-ins
-   `index`/`ordinal`. Uppercase ids inside `itemHtml` (listed in
-   `config.variables`) are ordinary `variables` entries — resolve them once
-   and reuse on every iteration. `elements[t]` of kind
+   the ITEM first, then `customVariables[token].values[i]` (the tokens listed
+   in `config.loopVariables`) and `sequences[token][i]`, then the built-ins
+   `index`/`ordinal` — **everything loop-local is read at the iteration being
+   rendered**, never once for the whole loop. Uppercase ids inside `itemHtml`
+   (listed in `config.variables`) are ordinary `variables` entries — resolve
+   them once and reuse on every iteration. `elements[t]` of kind
    `dynamicImage` → resolve the image URL. `rules[t]` → evaluate `when`,
    inject `thenText`/`elseText`.
+   Wherever a resolved value is missing or blank, substitute the empty-value
+   rule instead: `variables[t].whenEmpty` for a scalar, `config.whenEmpty[token]`
+   for a loop-local one (`text` → print it, `empty` → print nothing, `token` →
+   leave the raw `{{path}}`). A `signatureBlock`'s blocks PAST the data are
+   the form's blank signing lines and stay blank whatever the rule says.
 3. Evaluate visibility rules (named per element in `data-rules`); strip
    hidden elements via `data-element-id`.
 4. Element CSS is class-based: inject `styles.elements` as-is (the exported
@@ -316,10 +345,20 @@ Backend algorithm:
   item fields, sequence variables and `index`/`ordinal` first.
 - **Repeat** (text/paragraph → Properties → Repeat) — write a clause once,
   bind it to a collection (e.g. Guarantors) and it repeats per item.
-  Per-iteration wording ("1st/2nd/3rd", "THIRD PART/FOURTH PART/…") is done
-  with **sequence variables**: name + one value per repetition, used like
-  any other `{{token}}`. The canvas shows the single template with a
+  Per-iteration wording ("THIRD PART/FOURTH PART/…") is a **Sequence
+  variable** with scope *Loop only*, created in the sidebar's Variables tab
+  like every other custom variable and used as an ordinary `{{token}}`: it is
+  read at the iteration being rendered, so it advances in repeating text and
+  in signature blocks alike. The canvas shows the single template with a
   "repeats" badge; Preview and the exported bundle expand it.
+- **Empty values** (sidebar → Variables → *When a variable has no value*) —
+  the author decides what a missing value prints: the token, nothing, or text
+  like "Not Applicable". One document-wide default plus per-variable
+  overrides, listed against the variables this template actually uses. It is
+  template data, not catalog data — the same `{{customer.nic}}` reads "N/A"
+  on one form and stays blank on another — and it reaches the backend through
+  the manifest, so the rendered document agrees with Preview. Blocks past the
+  data in a signature area stay blank regardless: those are lines to sign.
 - **Rules** — every element has a visual rule builder (Properties → Rules):
   visibility, conditional text, value mapping (MONTH → Monthly), formatter.
   No raw JSON editing.
@@ -329,6 +368,14 @@ Backend algorithm:
 - **Import** — toolbar Import re-opens a saved template JSON, or converts an
   existing HTML file into a starter template (best effort).
 - **Ctrl+C/X/V** copy/cut/paste elements, Ctrl+D duplicate.
+- **Resizable side panels** — drag the strip between either panel and the
+  canvas, double-click it to restore the default, or focus it and use
+  ←/→ (Shift = 4× step, Home = reset). Each panel has its own min/max, and
+  both are additionally capped so the canvas keeps `CANVAS_MIN_WIDTH`: a drag
+  can never push the page out of the middle, and a panel that was legal in a
+  wide window is re-clamped when the window narrows. Widths are session state
+  — the package stores nothing, so persist them in your host if you want them
+  remembered.
 
 ## Extending (registries — no editor changes needed)
 

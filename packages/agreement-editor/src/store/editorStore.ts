@@ -16,12 +16,14 @@ import { v4 as uuid } from 'uuid'
 import { create } from 'zustand'
 
 import { HISTORY_LIMIT, MAX_ZOOM, MIN_ZOOM } from '../models/constants'
+import { DEFAULT_EMPTY_RULE } from '../models/emptyValues'
 import { EditorSelection, Region, SnapGuides } from '../types/editor.types'
 import {
   AgreementElement,
   AgreementTemplate,
   CustomVariable,
   ElementStyle,
+  EmptyValueRule,
   SignatureTemplateDefinition,
   TextRun
 } from '../types/template.types'
@@ -103,6 +105,10 @@ interface EditorState {
   addVariable: (variable: CustomVariable) => void
   updateVariable: (id: string, patch: Partial<CustomVariable>) => void
   removeVariable: (id: string) => void
+  /** Document-wide "what shows where there is no value". */
+  setEmptyValueDefault: (rule: EmptyValueRule) => void
+  /** Per-variable override; passing undefined drops it back to the default. */
+  setEmptyValueOverride: (path: string, rule: EmptyValueRule | undefined) => void
   saveSignatureTemplate: (definition: SignatureTemplateDefinition) => void
   removeSignatureTemplate: (id: string, replacementId?: string) => void
   addElement: (
@@ -314,6 +320,26 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     get().mutateTemplate((draft) => {
       if (draft.variables)
         draft.variables = draft.variables.filter((v) => v.id !== id)
+    }),
+
+  setEmptyValueDefault: (rule) =>
+    get().mutateTemplate((draft) => {
+      draft.emptyValues = { ...draft.emptyValues, default: rule }
+    }),
+
+  setEmptyValueOverride: (path, rule) =>
+    get().mutateTemplate((draft) => {
+      if (!path) return
+      // Setting the first override also settles the document default, so the
+      // policy is never half-defined in the stored template.
+      const policy = draft.emptyValues ?? { default: DEFAULT_EMPTY_RULE }
+      const byPath = { ...policy.byPath }
+      if (rule) byPath[path] = rule
+      else delete byPath[path]
+      draft.emptyValues = {
+        default: policy.default,
+        byPath: Object.keys(byPath).length > 0 ? byPath : undefined
+      }
     }),
 
   /**

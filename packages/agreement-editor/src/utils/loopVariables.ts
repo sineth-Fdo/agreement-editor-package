@@ -34,14 +34,21 @@ export const loopVariableGroups = (element: TextElement): VariableGroup[] => {
   const collection = findCollection(repeat.collection)
   const fields = (collection ? collection.fields : []).map((f) => ({
     path: f.path,
-    label: `${f.label} (item)`,
+    label: `${f.label} (this item)`,
     sample: f.samples[0] || ''
   }))
   const loopVars = fields.concat([
     { path: 'index', label: 'Iteration number', sample: '1' },
     { path: 'ordinal', label: 'Iteration ordinal', sample: '1st' }
   ])
-  if (loopVars.length) groups.push({ name: 'Loop', variables: loopVars })
+  // Named after the bound collection: these are the tokens that CHANGE per
+  // repetition, and the author needs to see which list they come from.
+  if (loopVars.length) {
+    groups.push({
+      name: collection ? `Loop: ${collection.label}` : 'Loop',
+      variables: loopVars
+    })
+  }
 
   const sequences = repeat.sequences
     .filter((s) => s.name)

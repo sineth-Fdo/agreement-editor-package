@@ -17,7 +17,8 @@ npm run demo        # from the workspace root (builds the package first)
 | `app/page.tsx`             | A **server** component — proof the package's types cross the RSC boundary even though its code cannot.             |
 | `app/api/templates/route.ts` | Stand-in backend for Save/Export. Imports the package with `import type` only.                                    |
 | `lib/templateApi.ts`       | Host-owned persistence: localStorage drafts, `fetch` calls, file downloads. None of this belongs in the package.    |
-| `data/*.json`              | The `variables` / `collections` catalogs the host supplies. The package ships none.                                |
+| `data/db.json`             | The fake database: one agreement's runtime data — scalar entities plus the arrays a loop binds to.                 |
+| `lib/catalog.ts`           | Derives the `variables` / `collections` catalogs from that data. The package ships neither.                        |
 | `app/layout.tsx`           | `import 'agreement-editor/styles.css'` — the zero-config styling path.                                  |
 
 ## Things worth noticing
@@ -33,6 +34,20 @@ npm run demo        # from the workspace root (builds the package first)
   token) — and posts the same bundle to `/api/templates`, which reports the
   placeholder counts back into the status bar.
 - **The API store is in-memory** and resets whenever the dev server restarts.
+- **Missing values are the author's call.** The fifth guarantor in
+  `db.json` has no email — with Variables → *When a variable has no value* set
+  to "Show text: Not Applicable", that block prints it while the four
+  guarantors who do have one print theirs. The rule travels in the exported
+  manifest, so the backend does the same.
+- **Loops show real, different data.** `data/db.json` holds one agreement's
+  runtime data — a customer and a loan, plus arrays of borrowers, guarantors,
+  collateral, charges, a 12-row installment schedule, clauses, signatories and
+  witnesses — and `lib/catalog.ts` turns the scalars into `variables` and the
+  arrays into `collections`. Bind a repeating paragraph or a signature group
+  to *Guarantors* and Preview walks the four guarantors: `{{name}}`,
+  `{{guarantors.name}}` and the catalog's own **Guarantor Name**
+  (`{{guarantor.name}}`) all mean *this* guarantor, while `{{company.name}}`
+  stays the same on every block, as it should.
 
 ## Styling alternative
 

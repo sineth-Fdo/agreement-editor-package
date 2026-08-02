@@ -49,6 +49,7 @@ import {
   validateSignatureTemplate
 } from '../../models/signatureTemplates'
 import { getVariableCatalog } from '../../models/variables'
+import { customLoopVariableGroup } from '../../utils/loopVariables'
 import { domToRuns, runsToEditableHtml } from '../../utils/richText'
 import {
   duplicateRow,
@@ -132,7 +133,14 @@ function SignatureTemplateBuilder({
   /** Set when Ctrl+/ had to create a line first — opens the picker in it. */
   const pendingPicker = useRef(false)
 
-  const picker = useInlineVariablePicker(editableRef)
+  // A signature layout does not know which collection a block will bind to,
+  // but it CAN loop, so the author's loop variables belong in its picker too —
+  // a Sequence variable advances per block exactly as it does per paragraph.
+  const loopGroups = useMemo(() => {
+    const custom = customLoopVariableGroup()
+    return custom ? [custom] : []
+  }, [])
+  const picker = useInlineVariablePicker(editableRef, loopGroups)
 
   const selectedRow = rowAt(draft.rows, selected)
   const editingTextPath =

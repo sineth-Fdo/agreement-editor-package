@@ -1205,9 +1205,13 @@ describe('export', () => {
     expect(entry).toBeTruthy()
     expect(entry?.config?.collection).toBe('signers')
     // Loop-local paths ARE meaningful to the backend — they name item fields,
-    // not the host's global variables.
-    expect(entry?.config?.fields).toEqual(['signer.name', 'signer.role'])
-    expect(String(entry?.config?.itemHtml)).toContain('{{signer.name}}')
+    // not the host's global variables. `{{signer.name}}` in a loop over
+    // `signers` is THIS signer, so it is exported relative to the item: the
+    // backend re-resolves it per block instead of substituting one scalar
+    // against every signatory.
+    expect(entry?.config?.fields).toEqual(['name', 'role'])
+    expect(String(entry?.config?.itemHtml)).toContain('{{name}}')
+    expect(String(entry?.config?.itemHtml)).not.toContain('{{signer.name}}')
   })
 
   it('exports an empty area when no layout is chosen', () => {

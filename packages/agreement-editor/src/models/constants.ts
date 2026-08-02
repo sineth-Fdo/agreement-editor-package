@@ -28,6 +28,20 @@ export const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
 export const HISTORY_LIMIT = 100
 
+/**
+ * Side-panel widths, in px. `min`/`max` bound the drag; the canvas keeps
+ * `CANVAS_MIN_WIDTH` whatever happens, so dragging a panel can never squeeze
+ * the page out of the middle — that is the point of the exercise, not a
+ * defensive extra.
+ */
+export const SIDEBAR_WIDTH = { min: 176, max: 420, default: 208 }
+export const PROPERTIES_WIDTH = { min: 232, max: 520, default: 288 }
+export const CANVAS_MIN_WIDTH = 360
+/** Painted width of one resize handle; two of them sit beside the canvas. */
+export const PANEL_HANDLE_WIDTH = 4
+/** Keyboard step for the resize handles (Shift = 4x). */
+export const PANEL_RESIZE_STEP = 16
+
 /** MIME type used for palette drag-and-drop payloads. */
 export const DRAG_MIME = 'application/x-agreement-element'
 

@@ -26,7 +26,7 @@ import { NumberField, SelectField, ToggleField } from './fields'
 import Section from './Section'
 import SignatureTemplatePicker from './SignatureTemplatePicker'
 import { usePatch } from './usePatch'
-import { findCollection, getCollectionCatalog } from '../../models/collections'
+import { getCollectionCatalog } from '../../models/collections'
 import {
   findSignatureTemplate,
   signatureTemplateTokens,
@@ -42,6 +42,8 @@ import {
   normalizeSignatureConfig,
   signatureGroupCount
 } from '../../utils/signatureLayout'
+import { signatureDataItems } from '../../utils/signatureRows'
+import { groupPaths } from '../Elements/SignatureElementView'
 
 const inputCls =
   'h-6 w-full min-w-0 rounded border border-gray-200 bg-white px-1.5 text-xs text-gray-700 focus:border-blue-400 focus:outline-none'
@@ -49,16 +51,19 @@ const inputCls =
 const iconCls =
   'rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent'
 
-/** Plain-English summary of what this group will actually render. */
+/**
+ * Plain-English summary of what this group will actually render, worked out
+ * with the SAME functions the canvas and Preview use — a second count written
+ * here would eventually disagree with what the author sees.
+ */
 const describeCount = (group: SignatureGroupConfig): string => {
-  const bound = group.loop.enabled && group.loop.collection
-  if (!bound) {
-    return `${group.minBlocks} block${group.minBlocks === 1 ? '' : 's'}, always shown.`
+  const blocks = (n: number) => `${n} block${n === 1 ? '' : 's'}`
+  if (!group.loop.enabled || !group.loop.collection) {
+    return `${blocks(group.minBlocks)}, always.`
   }
-  const available = findCollection(group.loop.collection)?.sampleCount ?? 0
-  const rendered = signatureGroupCount(group, available)
+  const rendered = signatureGroupCount(group, signatureDataItems(group, groupPaths(group)))
   const cap = group.maxBlocks > 0 ? `, up to ${group.maxBlocks}` : ''
-  return `${group.minBlocks} always${cap}; more only where there is data. Sample data renders ${rendered}.`
+  return `Editor shows ${blocks(group.minBlocks)}${cap}. Preview grows one per item that has a value — sample data renders ${rendered}.`
 }
 
 function SignatureSection({ element }: { element: SignatureElement }) {

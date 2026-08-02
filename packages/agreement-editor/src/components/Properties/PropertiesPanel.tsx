@@ -39,7 +39,8 @@ const TYPE_LABELS: Record<string, string> = {
 /** Types with no meaningful typography of their own. */
 const NO_TYPOGRAPHY = ['image']
 
-function PropertiesPanel() {
+/** `width` comes from the shell's resize handles; the class is the fallback. */
+function PropertiesPanel({ width }: { width?: number }) {
   const element = useSelectedElement()
   // While editing text with a live selection, the panel becomes a styling tool
   // for JUST that selection (element props return the moment it collapses).
@@ -63,7 +64,10 @@ function PropertiesPanel() {
   )
 
   return (
-    <aside className="flex w-72 flex-none flex-col border-l border-gray-200 bg-white">
+    <aside
+      style={{ width }}
+      className="flex w-72 flex-none flex-col overflow-x-hidden border-l border-gray-200 bg-white"
+    >
       <div className="min-h-0 flex-1 overflow-y-auto">
         {textSelection.active ? (
           <TextSelectionPanel

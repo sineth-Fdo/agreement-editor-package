@@ -12,6 +12,7 @@ import React, { useState } from 'react'
 import { MdExpandMore, MdDeleteOutline } from 'react-icons/md'
 import { v4 as uuid } from 'uuid'
 
+import EmptyValuePanel from './EmptyValuePanel'
 import { findFormatter, getFormatters } from '../../models/formatters'
 import { useCustomVariables, useEditorStore } from '../../store/editorStore'
 import {
@@ -190,12 +191,19 @@ function VariableCard({
           )}
 
           {variable.kind === 'sequence' && (
-            <TextAreaField
-              label="Values (one per line)"
-              rows={3}
-              value={(variable.values || []).join('\n')}
-              onChange={(v) => onChange({ values: v.split('\n') })}
-            />
+            <>
+              <TextAreaField
+                label="Values (one per line)"
+                rows={3}
+                value={(variable.values || []).join('\n')}
+                onChange={(v) => onChange({ values: v.split('\n') })}
+              />
+              <p className="text-[10px] leading-snug text-gray-400">
+                One value per repetition, in order — repetition 1 gets the
+                first line. Works in repeating text and in signature blocks;
+                repetitions past the last line have no value.
+              </p>
+            </>
           )}
 
           {variable.kind === 'accumulator' && (
@@ -235,7 +243,9 @@ function VariableManager() {
   }
 
   return (
-    <div className="space-y-2 p-2">
+    <div>
+      <EmptyValuePanel />
+      <div className="space-y-2 p-2">
       <div className="grid grid-cols-2 gap-1">
         {KINDS.map((k) => (
           <button
@@ -268,6 +278,7 @@ function VariableManager() {
           />
         ))
       )}
+      </div>
     </div>
   )
 }

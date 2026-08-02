@@ -42,7 +42,12 @@ import {
   SignatureTemplateDefinition
 } from '../models/signatureTemplates'
 import { splitIntoChunks } from './variableUtils'
-import { findCollection, ordinal } from '../models/collections'
+import { findCollection, itemFieldPath, ordinal } from '../models/collections'
+import {
+  emptyValueRule,
+  getEmptyValuePolicy,
+  setEmptyValuePolicy
+} from '../models/emptyValues'
 import { FOOTER_EDGE_OFFSET, HEADER_EDGE_OFFSET } from '../models/constants'
 import {
   findCustomVariable,
@@ -57,6 +62,8 @@ import {
   ElementRule,
   ElementStyle,
   ElementType,
+  EmptyValuePolicy,
+  EmptyValueRule,
   FormatterId,
   RepeatConfig,
   SignatureBlockConfig,
@@ -87,6 +94,13 @@ export interface ManifestVariable {
   rules?: string[]
   /** Set when this occurrence references an author-defined variable (see `customVariables`). */
   custom?: string
+  /**
+   * What to print when the runtime value is missing or blank. Present only
+   * when the author configured a policy; the effective rule is already merged
+   * (the variable's own override, else the document default), so the backend
+   * substitutes it without consulting `emptyValues`.
+   */
+  whenEmpty?: EmptyValueRule
 }
 
 export interface ManifestElement {
@@ -112,6 +126,14 @@ export interface AgreementManifest {
   variables: Record<string, ManifestVariable>
   /** Author-defined variable definitions, keyed by name (backend evaluates). */
   customVariables: Record<string, CustomVariable>
+  /**
+   * The author's empty-value policy, when the document has one: what to print
+   * for a variable the runtime data leaves missing or blank. Scalar
+   * occurrences carry their effective rule inline (`variables[t].whenEmpty`);
+   * this section is what a repeated element's LOOP-LOCAL tokens resolve
+   * against, and it documents the default for anything else.
+   */
+  emptyValues?: EmptyValuePolicy
   elements: Record<string, ManifestElement>
   rules: Record<string, ManifestRule>
   styles: {
@@ -305,7 +327,10 @@ const registerVariable = (
       formatterOptions ??
       (custom && custom.format ? custom.format.options : undefined),
     custom: custom ? custom.name : undefined,
-    rules: applicable.length > 0 ? applicable : undefined
+    rules: applicable.length > 0 ? applicable : undefined,
+    // Resolved here so the backend never has to merge the override with the
+    // document default — it either has a rule to apply or it has none.
+    whenEmpty: emptyValueRule(path)
   }
   return `{{${token}}}`
 }
@@ -353,21 +378,34 @@ const registerDynamicImage = (
  *   loop-local  {{dueDate}} {{partLabel}} {{index}} — re-resolved by the
  *               backend on EVERY iteration, so they must survive verbatim
  *               inside `itemHtml`.
- *   global      {{customer.name}} — an ordinary scalar occurrence that is the
+ *   global      {{company.name}} — an ordinary scalar occurrence that is the
  *               same on every iteration; it gets the usual opaque placeholder
  *               id and a `variables` entry (label, formatter, rules).
+ *
+ * Returns the token to WRITE INTO `itemHtml` — item-relative — or undefined
+ * for a global. A token qualified by the collection's own name comes back
+ * shortened: `{{guarantor.name}}` inside a loop over `guarantors` is THIS
+ * guarantor and exports as `{{name}}`, so the backend resolves it per
+ * iteration exactly as Preview does. Exporting it as a scalar instead would
+ * print the first guarantor's name against every one of them.
  */
-const isLoopLocalToken = (repeat: RepeatConfig, token: string): boolean => {
-  if (token === 'index' || token === 'ordinal') return true
-  if (repeat.sequences.some((s) => s.name === token)) return true
-  const collection = findCollection(repeat.collection)
-  if (collection && collection.fields.some((f) => f.path === token)) return true
+const loopLocalToken = (
+  repeat: RepeatConfig,
+  token: string
+): string | undefined => {
+  if (token === 'index' || token === 'ordinal') return token
+  if (repeat.sequences.some((s) => s.name === token)) return token
+  const field = itemFieldPath(repeat.collection, token)
+  // A catalogued field, or a token qualified by the collection's own name.
+  if (findCollection(repeat.collection) && field !== undefined) return field
+  // An author-defined LOOP variable (a Sequence, say) is re-resolved per
+  // iteration from `manifest.customVariables`, so it stays verbatim.
   const custom = findCustomVariable(token)
-  if (custom) return custom.scope === 'loop'
-  if (findVariable(token)) return false
+  if (custom) return custom.scope === 'loop' ? token : undefined
+  if (findVariable(token)) return undefined
   // Uncatalogued collection (the backend supplies the array at runtime): a
-  // bare token can only be an item field — global data paths are dotted.
-  return token.indexOf('.') === -1
+  // bare or collection-qualified token can only be an item field.
+  return field
 }
 
 /**
@@ -386,7 +424,8 @@ const repeatItemHtml = (
   splitIntoChunks(text)
     .map((chunk) => {
       if (chunk.kind !== 'token' || !chunk.path) return textToHtml(chunk.value)
-      if (isLoopLocalToken(repeat, chunk.path)) return textToHtml(chunk.value)
+      const local = loopLocalToken(repeat, chunk.path)
+      if (local !== undefined) return textToHtml(`{{${local}}}`)
       const token = registerVariable(ctx, el, chunk.path)
       globals.push(token.slice(2, -2))
       return token
@@ -424,14 +463,28 @@ const registerRepeatText = (ctx: ExportContext, el: TextElement): string => {
   // Item fields actually referenced — everything loop-local that is not a
   // sequence or a built-in. Lets the backend validate the row shape upfront.
   const fields: string[] = []
+  const loopVariables: string[] = []
+  // Empty-value rules for the LOOP-LOCAL tokens, keyed as they appear in
+  // `itemHtml`: the author set the rule against the path they wrote
+  // ({{guarantor.name}}), the backend sees the item-relative token ({{name}}).
+  const whenEmpty: Record<string, EmptyValueRule> = {}
   el.content.runs.forEach((run) => {
     splitIntoChunks(run.text).forEach((chunk) => {
       const { path } = chunk
       if (chunk.kind !== 'token' || !path) return
-      if (!isLoopLocalToken(repeat, path)) return
-      if (path === 'index' || path === 'ordinal') return
-      if (sequences[path]) return
-      if (fields.indexOf(path) === -1) fields.push(path)
+      const local = loopLocalToken(repeat, path)
+      if (local === undefined) return
+      const rule = emptyValueRule(path)
+      if (rule && !whenEmpty[local]) whenEmpty[local] = rule
+      if (local === 'index' || local === 'ordinal') return
+      if (sequences[local]) return
+      // An author-defined variable is not a field of the item — it is defined
+      // in `customVariables` and read at the iteration index.
+      if (findCustomVariable(local)) {
+        if (loopVariables.indexOf(local) === -1) loopVariables.push(local)
+        return
+      }
+      if (fields.indexOf(local) === -1) fields.push(local)
     })
   })
 
@@ -450,6 +503,12 @@ const registerRepeatText = (ctx: ExportContext, el: TextElement): string => {
       separatorHtml: textToHtml(repeat.separator),
       /** Item fields referenced by the template, relative to one item. */
       fields,
+      /**
+       * Author-defined LOOP variables referenced (Sequence, accumulator…).
+       * Their definitions are in `customVariables`; a sequence takes its
+       * `values[i]` at iteration i, exactly as `sequences` does.
+       */
+      loopVariables,
       sequences,
       /** Always available in the item template alongside `sequences`. */
       builtIns: ['index', 'ordinal'],
@@ -457,7 +516,12 @@ const registerRepeatText = (ctx: ExportContext, el: TextElement): string => {
        * Placeholder ids inside `itemHtml` that are NOT loop-local — resolve
        * them once from `variables` and reuse on every iteration.
        */
-      variables: globals
+      variables: globals,
+      /**
+       * What to print for a loop-local token an item leaves empty, keyed by
+       * the token as it appears in `itemHtml`. Absent = no policy configured.
+       */
+      whenEmpty
     }
   }
   return token
@@ -648,18 +712,47 @@ const registerSignatureBlock = (
   ctx.tokenByElement.set(key, token)
 
   const fields: string[] = []
+  const globals: string[] = []
+  const loopVariables: string[] = []
+  const whenEmpty: Record<string, EmptyValueRule> = {}
   // Loop-local: resolved by the backend per signatory, so the collection field
   // name is meaningful here and is not an opaque placeholder.
   const useField = (path: string): string => {
     if (fields.indexOf(path) === -1) fields.push(path)
     return `{{${path}}}`
   }
+  /**
+   * One authored token. A field of the bound collection — however the author
+   * wrote it, `{{name}}` or `{{guarantor.name}}` — stays loop-local and is
+   * emitted item-relative. Anything else is a document-wide scalar that
+   * happens to sit inside a signing block ({{company.name}} on every line),
+   * so it gets the usual opaque id and is resolved once.
+   */
+  const useToken = (path: string): string => {
+    const rule = emptyValueRule(path)
+    const field = itemFieldPath(group.loop.collection, path)
+    if (field !== undefined) {
+      if (rule && !whenEmpty[field]) whenEmpty[field] = rule
+      return useField(field)
+    }
+    // An author-defined LOOP variable advances per BLOCK here, the way it
+    // advances per repetition in a paragraph, so it stays verbatim too.
+    const custom = findCustomVariable(path)
+    if (custom && custom.scope === 'loop') {
+      if (loopVariables.indexOf(path) === -1) loopVariables.push(path)
+      if (rule && !whenEmpty[path]) whenEmpty[path] = rule
+      return `{{${path}}}`
+    }
+    const token = registerVariable(ctx, el, path)
+    globals.push(token.slice(2, -2))
+    return token
+  }
   const itemHtml = signatureBlockHtml(
     definition,
     {
       field: (field) => {
         const path: string | undefined = group.fields[field]
-        return path ? useField(path) : ''
+        return path ? useToken(path) : ''
       },
       text: (raw) =>
         splitIntoChunks(raw)
@@ -669,7 +762,9 @@ const registerSignatureBlock = (
             // The group's own facts are known at export time — they describe
             // where the block sits, not what data it holds.
             if (chunk.path === 'label') return textToHtml(group.label)
-            return useField(chunk.path)
+            if (chunk.path === 'index' || chunk.path === 'ordinal')
+              return `{{${chunk.path}}}`
+            return useToken(chunk.path)
           })
           .join('')
     },
@@ -690,9 +785,11 @@ const registerSignatureBlock = (
       columns: config.columns,
       /**
        * Blocks to render ALWAYS, data or not — the blank lines a printed form
-       * needs. NOTE this is a floor, not the old design-time count: render
+       * needs. NOTE this is a floor, not a fixed count: render
        * `clamp(items, minBlocks, maxBlocks)` blocks and leave the ones past
-       * the data empty.
+       * the data empty. `items` counts collection entries that actually carry
+       * a value for one of `fields` — an entry with nothing in it must not
+       * produce a block.
        */
       minBlocks: group.minBlocks,
       /** 0 = render every item. */
@@ -701,6 +798,24 @@ const registerSignatureBlock = (
       itemHtml,
       /** Item fields referenced, relative to one signatory. */
       fields,
+      /**
+       * Author-defined loop variables referenced (defined in
+       * `customVariables`); a Sequence takes its `values[i]` at block i.
+       */
+      loopVariables,
+      /** Always available inside `itemHtml`, alongside the item's fields. */
+      builtIns: ['index', 'ordinal'],
+      /**
+       * Placeholder ids inside `itemHtml` that are NOT loop-local — resolve
+       * them once from `variables` and reuse on every block.
+       */
+      variables: globals,
+      /**
+       * What to print for a field a signatory leaves empty. Blocks PAST the
+       * data are a different thing entirely — they are the blank lines the
+       * form is for, and stay blank whatever this says.
+       */
+      whenEmpty,
       /**
        * The blocks belong to the ELEMENT's grid, which the surrounding
        * container already opens — emit them as siblings so the next group
@@ -858,6 +973,11 @@ const elementHtml = (ctx: ExportContext, el: AgreementElement): string => {
 export const exportTemplateToHtml = (
   template: AgreementTemplate
 ): ExportBundle => {
+  // The empty-value policy is TEMPLATE data, so honour the template being
+  // exported: a host that exports server-side, without ever mounting the
+  // editor that installs the registry, still gets the author's document.
+  if (template.emptyValues) setEmptyValuePolicy(template.emptyValues)
+
   const dims = getPageDimensions(template.pageSetup)
   const content = getContentSize(template.pageSetup)
   const { margins } = template.pageSetup
@@ -877,6 +997,7 @@ export const exportTemplateToHtml = (
     customVariables: Object.fromEntries(
       getCustomVariables().map((v) => [v.name, v])
     ),
+    emptyValues: getEmptyValuePolicy(),
     elements: {},
     rules: {},
     styles: { global: globalCss, elements: {} },

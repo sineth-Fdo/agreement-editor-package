@@ -38,16 +38,20 @@ import clsx from 'clsx'
 
 import Canvas from './Canvas/Canvas'
 import CommandPalette from './CommandPalette/CommandPalette'
+import PanelResizer from './PanelResizer'
 import PreviewModal from './Preview/PreviewModal'
 import PropertiesPanel from './Properties/PropertiesPanel'
 import Sidebar from './Sidebar/Sidebar'
 import Toolbar, { ToolbarFeatures } from './Toolbar/Toolbar'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
+import { usePanelWidths } from '../hooks/usePanelWidths'
 import {
   CollectionDefinition,
   setCollectionCatalog
 } from '../models/collections'
+import { PROPERTIES_WIDTH, SIDEBAR_WIDTH } from '../models/constants'
 import { setCustomVariables } from '../models/customVariables'
+import { setEmptyValuePolicy } from '../models/emptyValues'
 import { setDocumentSignatureTemplates } from '../models/signatureTemplates'
 import { setVariableCatalog, VariableGroup } from '../models/variables'
 import { useEditorStore } from '../store/editorStore'
@@ -132,6 +136,10 @@ const AgreementEditor = forwardRef<AgreementEditorHandle, AgreementEditorProps>(
     const callbacks = useRef({ onChange, onSelectionChange, onPreviewChange })
     callbacks.current = { onChange, onSelectionChange, onPreviewChange }
 
+    // Resizable side panels, bounded so the canvas always keeps its middle.
+    const shellRef = useRef<HTMLDivElement>(null)
+    const panels = usePanelWidths(shellRef)
+
     // Install the host catalogs during render, BEFORE children read them.
     useMemo(() => setVariableCatalog(variables), [variables])
     useMemo(() => setCollectionCatalog(collections), [collections])
@@ -140,6 +148,11 @@ const AgreementEditor = forwardRef<AgreementEditorHandle, AgreementEditorProps>(
     // registry in sync so pure utils (preview, export) see the latest edits.
     const customVariables = useEditorStore((s) => s.template.variables)
     useMemo(() => setCustomVariables(customVariables), [customVariables])
+
+    // Same contract for "what shows where there is no value": the policy is
+    // the author's, stored in the template, read by every pure resolver.
+    const emptyValues = useEditorStore((s) => s.template.emptyValues)
+    useMemo(() => setEmptyValuePolicy(emptyValues), [emptyValues])
 
     // Same contract for signature layouts the author built in this document:
     // they are template DATA, mirrored into the registry so the canvas, the
@@ -265,10 +278,28 @@ const AgreementEditor = forwardRef<AgreementEditorHandle, AgreementEditorProps>(
           onNew={handleNew}
           features={features}
         />
-        <div className="flex min-h-0 flex-1">
-          <Sidebar />
+        <div ref={shellRef} className="flex min-h-0 flex-1">
+          <Sidebar width={panels.sidebar} />
+          <PanelResizer
+            side="left"
+            label="Resize sidebar"
+            width={panels.sidebar}
+            min={SIDEBAR_WIDTH.min}
+            max={panels.maxFor('sidebar')}
+            onResize={(w) => panels.setWidth('sidebar', w)}
+            onReset={() => panels.reset('sidebar')}
+          />
           <Canvas />
-          <PropertiesPanel />
+          <PanelResizer
+            side="right"
+            label="Resize properties panel"
+            width={panels.properties}
+            min={PROPERTIES_WIDTH.min}
+            max={panels.maxFor('properties')}
+            onResize={(w) => panels.setWidth('properties', w)}
+            onReset={() => panels.reset('properties')}
+          />
+          <PropertiesPanel width={panels.properties} />
         </div>
         <PreviewModal />
         <CommandPalette />

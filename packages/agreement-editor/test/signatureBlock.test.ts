@@ -1,10 +1,15 @@
 /**
- * Signature block: configuration, grid arithmetic, template registry, export.
+ * Signature block: group configuration, grid arithmetic, template registry,
+ * export.
  *
- * MIN/MAX, the decision most likely to surprise: `minBlocks` is a design-time
- * count (how many blank slots a static form has) and `maxBlocks` is a runtime
- * cap where 0 means "no limit", matching RepeatConfig.maxCount. A collection
- * shorter than minBlocks renders fewer blocks — signatories are never invented.
+ * MIN/MAX, the pair most likely to surprise: `minBlocks` is a FLOOR that
+ * renders whether or not there is data behind it — a signing form's blank
+ * lines are the point — and `maxBlocks` is a ceiling where 0 means "no limit",
+ * matching RepeatConfig.maxCount. A group renders `clamp(items, min, max)`.
+ *
+ * And the two surfaces differ on purpose: the CANVAS always shows exactly
+ * `minBlocks` because it is a design surface, while Preview grows to the
+ * collection items that actually carry a value.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -36,6 +41,7 @@ import {
   signatureGroupPlans,
   signatureRowCount
 } from '../src/utils/signatureLayout'
+import { signatureDataItems } from '../src/utils/signatureRows'
 import { createEmptyPage, createEmptyTemplate } from '../src/utils/templateUtils'
 
 /**
@@ -411,6 +417,158 @@ describe('migrating a pre-groups document', () => {
 
     expect(normalizeSignatureConfig(once).groups).toHaveLength(1)
     expect(normalizeSignatureConfig(once).groups[0].id).toBe(once.groups[0].id)
+  })
+})
+
+describe('editor shows the minimum, Preview grows on data', () => {
+  const bound = (patch: Partial<SignatureGroupConfig> = {}) =>
+    normalizeSignatureConfig({
+      groups: [
+        {
+          ...defaultSignatureGroup('BORROWER'),
+          templateId: 'standard',
+          loop: { enabled: true, collection: 'signers' },
+          fields: { name: 'name' },
+          ...patch
+        }
+      ]
+    })
+
+  /** What the canvas passes: no growth, whatever the data says. */
+  const inEditor = (config: ReturnType<typeof bound>) =>
+    signatureGroupPlans(config, () => 0)
+
+  /** What Preview passes: items that actually carry a value. */
+  const inPreview = (config: ReturnType<typeof bound>) =>
+    signatureGroupPlans(config, (group) =>
+      signatureDataItems(group, Object.values(group.fields).filter(Boolean) as string[])
+    )
+
+  it('renders exactly the minimum on the canvas, never the maximum', () => {
+    // The collection has 4 samples and the cap is 3 — the canvas still shows
+    // the one block the author designed.
+    const config = bound({ minBlocks: 1, maxBlocks: 3 })
+
+    expect(inEditor(config)[0].count).toBe(1)
+  })
+
+  it('grows in Preview to the items that have a value', () => {
+    const config = bound({ minBlocks: 1, maxBlocks: 3 })
+
+    expect(inPreview(config)[0].count).toBe(3)
+  })
+
+  it('caps Preview growth at the maximum', () => {
+    const config = bound({ minBlocks: 1, maxBlocks: 2 })
+
+    expect(inPreview(config)[0].count).toBe(2)
+  })
+
+  it('stays at the minimum in Preview when nothing is bound', () => {
+    // "Bind a variable and the extra blocks appear" — so no binding, no
+    // growth, even though the collection has samples.
+    const config = bound({ minBlocks: 1, fields: {} })
+
+    expect(inPreview(config)[0].count).toBe(1)
+  })
+
+  it('leaves a static group identical in both', () => {
+    const config = normalizeSignatureConfig({
+      groups: [
+        {
+          ...defaultSignatureGroup('WITNESS'),
+          templateId: 'standard',
+          minBlocks: 2
+        }
+      ]
+    })
+
+    expect(inEditor(config)[0].count).toBe(2)
+    expect(inPreview(config)[0].count).toBe(2)
+  })
+
+  it('reports no data behind the canvas blocks, so they render blank', () => {
+    expect(inEditor(bound({ minBlocks: 2 }))[0].dataItems).toBe(0)
+  })
+})
+
+describe('signatureDataItems', () => {
+  const group = (patch: Partial<SignatureGroupConfig> = {}) =>
+    normalizeSignatureConfig({
+      groups: [
+        {
+          ...defaultSignatureGroup('BORROWER'),
+          loop: { enabled: true, collection: 'signers' },
+          fields: { name: 'name' },
+          ...patch
+        }
+      ]
+    }).groups[0]
+
+  it('counts the items that carry a value', () => {
+    expect(signatureDataItems(group(), ['name'])).toBe(4)
+  })
+
+  it('is zero when the group does not loop', () => {
+    expect(
+      signatureDataItems(group({ loop: { enabled: false, collection: '' } }), [
+        'name'
+      ])
+    ).toBe(0)
+  })
+
+  it('is zero when looping is on but unbound', () => {
+    expect(
+      signatureDataItems(
+        group({ loop: { enabled: true, collection: '' } }),
+        ['name']
+      )
+    ).toBe(0)
+  })
+
+  it('is zero when no path names a field of the collection', () => {
+    // Nothing is being read, so there is no value to grow on.
+    expect(signatureDataItems(group(), ['customer.name'])).toBe(0)
+  })
+
+  it('is zero for a collection that is not in the catalog', () => {
+    expect(
+      signatureDataItems(
+        group({ loop: { enabled: true, collection: 'nope' } }),
+        ['name']
+      )
+    ).toBe(0)
+  })
+
+  it('stops at the first item with nothing in it', () => {
+    setCollectionCatalog([
+      {
+        path: 'signers',
+        label: 'Signers',
+        sampleCount: 4,
+        fields: [{ path: 'name', label: 'Name', samples: ['A', 'B', '', 'D'] }]
+      }
+    ])
+
+    // Counting the non-empty ones instead would slide "D" into the third
+    // signatory's slot.
+    expect(signatureDataItems(group(), ['name'])).toBe(2)
+  })
+
+  it('grows on any one of the paths the group reads', () => {
+    setCollectionCatalog([
+      {
+        path: 'signers',
+        label: 'Signers',
+        sampleCount: 2,
+        fields: [
+          { path: 'name', label: 'Name', samples: ['', ''] },
+          { path: 'role', label: 'Role', samples: ['R1', 'R2'] }
+        ]
+      }
+    ])
+
+    expect(signatureDataItems(group(), ['name', 'role'])).toBe(2)
   })
 })
 

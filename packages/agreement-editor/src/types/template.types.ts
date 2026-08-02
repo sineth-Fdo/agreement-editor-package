@@ -677,6 +677,33 @@ export interface CustomVariable {
   collection?: string
 }
 
+/**
+ * What a variable prints when the runtime data has nothing behind it.
+ *
+ *  - `token` — leave the raw `{{path}}` visible (the editor's default: an
+ *    unresolved variable is a proofing signal, not a blank space).
+ *  - `empty` — print nothing.
+ *  - `text`  — print `text` ("Not Applicable", "N/A", "—").
+ *
+ * This is the AUTHOR's choice, made in the editor, never something the host's
+ * variable catalog dictates: the same `{{customer.nic}}` is "N/A" on one form
+ * and deliberately blank on another.
+ */
+export type EmptyValueMode = 'token' | 'empty' | 'text'
+
+export interface EmptyValueRule {
+  mode: EmptyValueMode
+  /** Only meaningful for mode `text`. */
+  text?: string
+}
+
+export interface EmptyValuePolicy {
+  /** Applied to every variable without an entry in `byPath`. */
+  default: EmptyValueRule
+  /** Per-variable overrides, keyed by the token path as the author wrote it. */
+  byPath?: Record<string, EmptyValueRule>
+}
+
 export interface AgreementTemplate {
   schemaVersion: 1
   id: string
@@ -694,6 +721,12 @@ export interface AgreementTemplate {
   pages: TemplatePage[]
   /** Author-defined variables (constant / sequence / computed / accumulator). */
   variables?: CustomVariable[]
+  /**
+   * What to print where a variable has no value — a document-wide default
+   * plus per-variable overrides. Absent means the editor default
+   * (`{ mode: 'token' }`), which is what every pre-existing template gets.
+   */
+  emptyValues?: EmptyValuePolicy
   /**
    * Signature layouts the author built in this document's Template Builder.
    *

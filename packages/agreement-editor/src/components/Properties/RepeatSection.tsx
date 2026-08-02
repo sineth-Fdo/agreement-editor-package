@@ -1,13 +1,15 @@
 /**
  * Repeat panel for text/paragraph elements: write the clause ONCE, bind it
- * to a collection, and it repeats per item at render time. Custom sequence
- * variables cover per-iteration wording ("THIRD PART" / "FOURTH PART"…):
- * each sequence is a token name plus one value per iteration. {{index}} and
+ * to a collection, and it repeats per item at render time. {{index}} and
  * {{ordinal}} (1st, 2nd…) are always available.
+ *
+ * Per-iteration wording ("THIRD PART" / "FOURTH PART"…) is a loop-scoped
+ * Sequence variable, authored in the sidebar's Variables tab like every other
+ * custom variable. This panel only points at it: the element-local editor that
+ * used to live here was a second home for the same concept, and one that no
+ * other repeating surface (signature groups) could reach.
  */
 import React from 'react'
-
-import { v4 as uuid } from 'uuid'
 
 import { NumberField, TextField, ToggleField } from './fields'
 import Section from './Section'
@@ -17,6 +19,7 @@ import {
   getCollectionCatalog,
   repeatSampleCount
 } from '../../models/collections'
+import { getCustomVariables } from '../../models/customVariables'
 import { RepeatConfig, TextElement } from '../../types/template.types'
 
 const inputCls =
@@ -35,6 +38,9 @@ const defaultRepeat = (): RepeatConfig => ({
 function RepeatSection({ element }: { element: TextElement }) {
   const patch = usePatch(element)
   const { repeat } = element
+  const loopSequences = getCustomVariables().filter(
+    (v) => v.kind === 'sequence' && v.scope === 'loop' && v.name
+  )
 
   const setRepeat = (fn: (r: RepeatConfig) => void) =>
     patch((el) => {
@@ -121,9 +127,35 @@ function RepeatSection({ element }: { element: TextElement }) {
             </p>
           )}
 
-          <div className="pt-1 text-[11px] font-medium text-gray-600">
-            Sequence variables (one value per repetition)
-          </div>
+          {/*
+            Sequence variables are AUTHORED IN ONE PLACE — the Variables panel
+            in the left sidebar, where every other custom variable lives. A
+            second editor here meant the same concept had two homes and two
+            shapes; a loop-scoped Sequence variable now works in any repeating
+            element, including signature groups, instead of only this one.
+          */}
+          <p className="rounded bg-indigo-50 px-1.5 py-1 text-[10px] leading-snug text-indigo-700">
+            Need a different word per repetition (&quot;THIRD PART&quot;,
+            &quot;FOURTH PART&quot;…)? Add a <strong>Sequence</strong> variable
+            in the left sidebar&apos;s Variables tab with scope{' '}
+            <em>Loop only</em>. It advances with every repetition here and in
+            signature blocks.
+            {loopSequences.length > 0 && (
+              <>
+                {' '}
+                Available:{' '}
+                <span className="font-mono">
+                  {loopSequences.map((v) => `{{${v.name}}}`).join(' ')}
+                </span>
+              </>
+            )}
+          </p>
+
+          {repeat.sequences.length > 0 && (
+            <div className="pt-1 text-[11px] font-medium text-gray-600">
+              Element sequences (older documents)
+            </div>
+          )}
           {repeat.sequences.map((sequence, index) => (
             <div
               key={sequence.id}
@@ -174,27 +206,11 @@ function RepeatSection({ element }: { element: TextElement }) {
               />
             </div>
           ))}
-          <button
-            type="button"
-            className="h-6 w-full rounded border border-dashed border-gray-300 text-xs text-gray-500 hover:bg-gray-50"
-            onClick={() =>
-              setRepeat((r) => {
-                r.sequences.push({ id: uuid(), name: '', values: [] })
-              })
-            }
-          >
-            + Add sequence variable
-          </button>
-
           <p className="text-[10px] leading-snug text-gray-400">
             Inside the text use the item&apos;s field tokens (e.g.{' '}
-            {'{{amount}}'}), sequence names like{' '}
-            {repeat.sequences
-              .filter((s) => s.name)
-              .map((s) => `{{${s.name}}}`)
-              .join(' ') || '{{name}}'}
-            , and the built-ins {'{{index}}'} / {'{{ordinal}}'} (1st, 2nd…).
-            Type {'{{'} or press Ctrl+/ while editing to pick them.
+            {'{{amount}}'}), your loop variables, and the built-ins{' '}
+            {'{{index}}'} / {'{{ordinal}}'} (1st, 2nd…). Type {'{{'} or press
+            Ctrl+/ while editing to pick them.
           </p>
         </>
       )}

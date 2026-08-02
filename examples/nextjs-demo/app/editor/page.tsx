@@ -16,13 +16,10 @@ import {
   type AgreementEditorHandle,
   type AgreementElement,
   type AgreementTemplate,
-  type CollectionDefinition,
-  type HtmlExportResult,
-  type VariableGroup
+  type HtmlExportResult
 } from 'agreement-editor'
 
-import collectionCatalog from '@/data/collections.json'
-import variableCatalog from '@/data/variables.json'
+import { collectionCatalog, variableCatalog } from '@/lib/catalog'
 import {
   downloadFile,
   readDraftRaw,
@@ -165,8 +162,8 @@ export default function EditorPage() {
         ref={editorRef}
         className="min-h-0 flex-1"
         initialTemplate={initialTemplate}
-        variables={variableCatalog as VariableGroup[]}
-        collections={collectionCatalog as CollectionDefinition[]}
+        variables={variableCatalog}
+        collections={collectionCatalog}
         toolbar={{
           newTemplate: true,
           save: true,
