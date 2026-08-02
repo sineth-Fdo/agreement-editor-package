@@ -10,7 +10,7 @@ export default function OverviewPage() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-12">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Agreement Editor — reference host
+          Agreement Editor - reference host
         </h1>
         <p className="mt-3 text-sm leading-6 text-gray-600">
           A minimal Next.js App Router app embedding{' '}

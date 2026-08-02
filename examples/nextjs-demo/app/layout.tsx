@@ -5,7 +5,7 @@ import 'agreement-editor/styles.css'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Agreement Editor — demo',
+  title: 'Agreement Editor - demo',
   description:
     'Reference host application for agreement-editor: template designer, draft persistence and the agreement.html + agreement.json export bundle.'
 }
